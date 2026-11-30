@@ -1,6 +1,6 @@
 # League administration
 
-The public homepage contains only battle playback, participant cards, previous/next turn controls, a seek slider, last-turn control, replay buttons on and below the player, and playback speed. The default preview is the final recorded match in the latest run. Historical matches can be opened by an administrator using their replay links.
+The public homepage contains only battle playback, participant cards, previous/next turn controls, a seek slider, last-turn control, replay buttons on and below the player, and playback speed. The public preview is the final recorded match in the newest run containing battles. A later skipped run leaves that last battle available. Public replay query parameters cannot select a historical match. Administrators can choose any run and battle and open its player at `/admin/watch.html?replay=…`; its page and data endpoint both require authentication.
 
 `/admin/` requires administrator credentials. `/admin/arcade.html` contains all six editable demos. `/admin/demos/` and `/runs/` are authenticated, including direct links. The public data API strips strategy sources, decisions, events and code analyses from frames. Public playback never executes strategies.
 

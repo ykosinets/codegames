@@ -30,5 +30,5 @@ function draw(now){
  }
  requestAnimationFrame(draw);
 }
-async function load(){try{const replay=new URLSearchParams(location.search).get('replay'),response=await fetch('/viewer/api/latest'+(replay?'?replay='+encodeURIComponent(replay):''),{cache:'no-store'}),data=await response.json();if(!response.ok)throw new Error(data.error||'Unable to load battle');frames=data.frames;kind=data.kind;document.body.dataset.kind=kind;update();if(frames.length){$('overlay').hidden=true;}else{$('message').textContent=data.message;setTimeout(load,60000);}}catch(error){$('message').textContent=error.message;}}
+async function load(){try{const replay=new URLSearchParams(location.search).get('replay'),endpoint=location.pathname==='/admin/watch.html'?'/admin/api/replay?replay='+encodeURIComponent(replay||''):'/viewer/api/latest',response=await fetch(endpoint,{cache:'no-store'}),data=await response.json();if(!response.ok)throw new Error(data.error||'Unable to load battle');frames=data.frames;kind=data.kind;document.body.dataset.kind=kind;update();if(frames.length){$('overlay').hidden=true;}else{$('message').textContent=data.message;setTimeout(load,60000);}}catch(error){$('message').textContent=error.message;}}
 update();load();requestAnimationFrame(draw);
