@@ -13,12 +13,12 @@ for(const folder of ['multiplayer','fighting']){
  const result=await build({stdin:{contents:code,resolveDir:base,sourcefile:'app.mjs'},bundle:true,format:'iife',platform:'browser',target:'es2022',minify:true,write:false,legalComments:'inline'});
  const css=await readFile(base+'/style.css','utf8');
  let html=await readFile(base+'/index.html','utf8');
- html=html.replace("script-src 'self' 'unsafe-eval'","script-src 'self' 'unsafe-inline' 'unsafe-eval'").replace('<link rel="stylesheet" href="style.css">','<style>'+css+'</style>');
+ html=html.replace("script-src 'self' 'unsafe-eval'","script-src 'self' 'unsafe-inline' 'unsafe-eval'").replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+css+'</style>');
  const js=result.outputFiles[0].text.replaceAll('</script','<\\/script');
- if(folder==='fighting')pages['fight']={title:'CodeFight',filename:'codefight-demo.html',html:html.replace('<script type="module" src="app.mjs"></script>','<script>'+js+'</script>')};
+ if(folder==='fighting')pages['fight']={title:'CodeFight',filename:'codefight-demo.html',html:html.replace('<script type="module" src="app.mjs"></script>',()=>'<script>'+js+'</script>')};
  else for(const [kind,title,filename,style]of profiles){
   const key=kind==='snake'?(style==='classic'?'snake-bomb':style==='future'?'snake-circuit':'watercolor-tails'):kind;
-  pages[key]={title,filename,html:html.replace('<script type="module" src="app.mjs"></script>',`<script>globalThis.CODEGAMES_INITIAL_GAME=${JSON.stringify(kind)};globalThis.CODEGAMES_SNAKE_STYLE=${JSON.stringify(style)};\n`+js+'</script>')};
+  pages[key]={title,filename,html:html.replace('<script type="module" src="app.mjs"></script>',()=>`<script>globalThis.CODEGAMES_INITIAL_GAME=${JSON.stringify(kind)};globalThis.CODEGAMES_SNAKE_STYLE=${JSON.stringify(style)};\n`+js+'</script>')};
  }
 }
 const embedded={};
@@ -27,7 +27,7 @@ for(const [key,page]of Object.entries(pages)){
  embedded[key]={title:page.title,html:page.html.replace('href="./"','href="/"').replace('</head>','<style>body>header,#helpButton{display:none!important}</style></head>')};
 }
 const data=JSON.stringify(embedded).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');
-await writeFile(dist+'/index.html',(await readFile(root+'/hub/template.html','utf8')).replace('__GAME_DATA__',data));
+await writeFile(dist+'/index.html',(await readFile(root+'/hub/template.html','utf8')).replace('__GAME_DATA__',()=>data));
 await mkdir(dist+'/league',{recursive:true});
 await copyFile(root+'/league/index.html',dist+'/league/index.html');
 console.log('Built arcade, 6 standalone demos and league viewer');
