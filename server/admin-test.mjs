@@ -49,9 +49,10 @@ try{
  assert.equal((await fetch(base+'/viewer/api/latest?replay='+encodeURIComponent(file))).status,403);
  assert.equal((await fetch(base+'/admin/api/replay?replay='+encodeURIComponent(file))).status,401);
  assert.equal((await fetch(base+'/admin/watch.html?replay='+encodeURIComponent(file))).status,401);
- const archived=await (await fetch(base+'/admin/api/replay?replay='+encodeURIComponent(file),{headers})).json();assert.equal(archived.frames[0].names[0],'Alice');
+ const archived=await (await fetch(base+'/admin/api/replay?replay='+encodeURIComponent(file),{headers})).json();assert.equal(archived.frames[0].names[0],'Alice');assert.equal(archived.rules.considerComplexity,false);assert.equal(archived.frames[0].considerComplexity,true);
  const history=await (await fetch(base+'/admin/api/status',{headers})).json();assert.equal(history.index.runs[1].games.tanks.matches.length,2);
  const viewer=await (await fetch(base+'/viewer/api/latest')).json();assert.equal(viewer.frames[0].names[0],'Latest');assert.equal(viewer.kind,'tanks');assert.equal(viewer.frames.length,2);assert.equal(viewer.frames[1].decisions,undefined);assert.equal(viewer.frames[1].events,undefined);assert.equal(viewer.frames[0].players[0].analysis,undefined);assert.ok(!JSON.stringify(viewer).includes('function strategy'));
+ assert.equal(viewer.rules.considerComplexity,false);assert.equal(viewer.frames[0].considerComplexity,true);
  assert.deepEqual(viewer.series.battles,[{id:'0',label:'Battle 1'},{id:'1',label:'Battle 2'}]);
  assert.equal(viewer.series.showSelector,true);assert.equal(viewer.series.selectedBattle,'1');
  const selected=await(await fetch(base+'/viewer/api/latest?series=20261130T1600Z&battle=0')).json();assert.equal(selected.frames[0].names[0],'Alice');
