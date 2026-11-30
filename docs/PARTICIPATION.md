@@ -2,7 +2,7 @@
 
 Fork the repository and create a branch in your fork. Add one JavaScript file under the selected game folder, using your exact lowercase GitHub login. For example, `strategies/snake/robin.js` belongs to the account `robin`. Open a pull request to `main`.
 
-One account has one active file per game. Replace its contents to submit a new version. Separate branches are useful for preparing a change, while `main` stores the accepted roster. The hourly runner uses the latest accepted version at the start of a run. Already recorded matches keep their original source.
+One account has one file per game. Only the administrator-selected game participates in scheduled runs (Battle Code by default). Replace its contents to submit a new version. Separate branches are useful for preparing a change, while `main` stores the accepted roster. The scheduled runner uses the latest accepted version at the start of a run. Already recorded matches keep their original source.
 
 Each PR checks path ownership and JavaScript syntax. Maintainers review and merge submissions. Maintainers can change engine and deployment files through reviewed maintenance PRs. The ownership check allows a participant to edit only that participant's strategy files. GitHub identity establishes account ownership; account registration itself is managed by GitHub.
 

@@ -1,6 +1,6 @@
 # CodeGames
 
-A JavaScript strategy arcade and a self-hosted hourly league. Capture Arena, Battle Code and Snake Bomb accept growing rosters. CodeFight runs a round-robin tournament of two-robot duels. Snake Circuit and Watercolor Tails render the same Snake Bomb rules with different graphics.
+A JavaScript strategy arcade and a self-hosted scheduled league. Only one game runs repository strategies at a time. Battle Code is selected by default. Capture Arena, Battle Code and Snake Bomb accept growing rosters. CodeFight runs a round-robin tournament of two-robot duels. Snake Circuit and Watercolor Tails render the same Snake Bomb rules with different graphics.
 
 ## Local development with DDEV
 
@@ -17,17 +17,19 @@ The local site is https://codegames.ddev.site. `ddev start` installs locked depe
 
 ## Participate
 
-Submit a pull request containing `strategies/<game>/<your-lowercase-github-login>.js`. Games are `capture`, `tanks`, `snake` and `fight`. A GitHub account can maintain one file per game. Updating that file replaces its next-hour strategy. All three snake graphics use the `snake` strategy.
+Submit a pull request containing `strategies/<game>/<your-lowercase-github-login>.js`. Games are `capture`, `tanks`, `snake` and `fight`. A GitHub account can maintain one file per game. Updating that file replaces its next scheduled strategy. All three snake graphics use the `snake` strategy.
 
-The ownership check runs trusted base-branch code and reads PR files as data. A maintainer reviews submissions before merging. Strategies become active after merging into `main` and the next hourly fetch.
+The ownership check runs trusted base-branch code and reads PR files as data. A maintainer reviews submissions before merging. Strategies become active after merging into `main` and the next scheduled fetch.
 
 [Participation guide](docs/PARTICIPATION.md) includes examples and the observation API. Browser editors save local experiments separately from repository submissions.
 
-## Hourly league
+## Scheduled league
 
-A systemd timer starts a round every hour. The runner fetches strategy blobs from a single main-branch commit. Each strategy runs in a separate restricted Docker container. The trusted engine validates actions and records replays. Capture Arena, Battle Code and Snake Bomb play first to three wins. CodeFight schedules every pair once, awards one point per win and shares first place on tied points.
+The public homepage shows a recorded battle with participant cards, playback, turn stepping, timeline, replay buttons and speed selection. Administration at `/admin/` requires HTTP Basic authentication over HTTPS. It contains the strategy playground, active game, interval, session size, series target, run results and full event/decision logs.
 
-Open `/league/` for results and replay links. A Snake Bomb match can be watched in any of its three styles. Runs include UTC slots, commit IDs, seeds and frozen strategy source.
+A minute timer checks the configured interval (60 minutes by default). One accepted Git commit and settings snapshot are frozen for a run. Strategies run in separate restricted Docker containers. When the roster exceeds the session limit, balanced groups play series and their winners advance. A group that reaches the draw safety limit ends the competition without a champion. CodeFight retains a tournament where every pair meets once, one point per victory.
+
+Raw replays and playground demos require administrator authentication. The public viewer receives frames without strategy source, decisions or event logs.
 
 [Deployment and handover](docs/DEPLOYMENT.md) covers installation, vhost, TLS, timer/cron, monitoring, updates, rollback and migration. [Architecture](docs/ARCHITECTURE.md) describes execution boundaries and data flow.
 
@@ -37,9 +39,11 @@ Open `/league/` for results and replay links. A Snake Bomb match can be watched 
 - `fighting/` contains CodeFight, its robot renderer and round-robin model.
 - `server/` contains the hourly runner, isolated-bot protocol and publication logic.
 - `strategies/` contains GitHub-account submissions.
-- `scripts/build.mjs` creates `dist/`, including the self-contained arcade and standalone demos.
+- `scripts/build.mjs` creates `dist/`, including the public viewer and protected arcade/demos.
 - `deploy/` contains server templates and installation scripts.
-- `league/` contains the results viewer.
+- `viewer/` contains public playback, and `admin/` contains administration.
 - `reports/fps-2026-11-30/` contains the saved 90-trial performance report.
 
 Original fixed-roster modules in `tanks/`, `tanks-three/`, `snake-bomb/` and `multiplayer/doom-legacy/` support historical replay imports and examples. Vendored Acorn and Three.js retain their MIT licenses in the corresponding `vendor/` folders.
+
+[League administration](docs/ADMINISTRATION.md) documents settings, access, tournament behavior and code complexity.

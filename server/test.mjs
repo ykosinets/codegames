@@ -46,8 +46,8 @@ try{
  git('add','.');git('commit','-m','Test registry');
  const state=join(temporary,'state');await mkdir(state);execFileSync('git',['init','--bare',join(state,'strategies.git')],{stdio:'pipe'});
  execFileSync('git',['--git-dir',join(state,'strategies.git'),'fetch',checkout,'HEAD'],{stdio:'pipe'});
- const config={repository:'https://github.com/example/example.git',branch:'main',stateDirectory:state,demoFallback:false,games:['fight'],bot:botOptions};
- const completed=await run(config,{slot:'20261130T1500Z',fetch:false});assert.equal(completed.games.fight.status,'complete');
+ const config={repository:'https://github.com/example/example.git',branch:'main',stateDirectory:state,demoFallback:false,league:{activeGame:'fight'},bot:botOptions};
+ const completed=await run(config,{slot:'20261130T1500Z',fetch:false});assert.equal(completed.games.fight.status,'complete');assert.deepEqual(Object.keys(completed.games),['fight']);
  assert.equal((await run(config,{slot:completed.slot,fetch:false})).status,'already-published');
  const index=JSON.parse(await readFile(join(state,'published/index.json')));assert.equal(index.runs.length,1);assert.equal(index.runs[0].slot,completed.slot);
  const replay=JSON.parse(await readFile(join(state,'published',completed.games.fight.matches[0].replay)));assert.ok(importReplay(replay).game.done);

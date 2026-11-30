@@ -9,7 +9,48 @@ export function pickNames(seed){const random=rng(seed),pool=[...PLAYER_NAMES],na
 export const inside=(x,y,size=SIZE)=>x>=0&&y>=0&&x<size&&y<size;
 export const passable=(t,version=3)=>['ground','forest'].includes(t)||(version<3&&t==='ice');
 const slots=[[10,3,2],[3,10,1],[17,10,3]],forts=[[10,1],[1,10],[19,10]];
-export function generateMap(seed,{version=3,count=3}={}){
+export function perimeterLayout(count){
+ if(!Number.isSafeInteger(count)||count<2)throw new Error('A match needs at least two players');
+ const size=Math.max(21,Math.ceil(count/4)*8+5),starts=[],bases=[];
+ for(let i=0;i<count;i++){
+  const offset=4+Math.floor(i/4)*8;
+  const positions=[[[offset,3,2],[offset,1]],[[size-4,offset,3],[size-2,offset]],[[size-1-offset,size-4,0],[size-1-offset,size-2]],[[3,size-1-offset,1],[1,size-1-offset]]];
+  const [tank,base]=positions[i%4];starts.push(tank);bases.push(base);
+ }
+ return {size,slots:starts,forts:bases};
+}
+function generatePerimeterMap(seed,count,clearance=false){
+ const {size,slots:starts,forts:bases}=perimeterLayout(count),random=rng(seed);
+ const map=Array.from({length:size},(_,y)=>Array.from({length:size},(_,x)=>{
+  if(x===0||y===0||x===size-1||y===size-1)return 'steel';
+  const roll=random();return roll<.15?'brick':roll<.19?'steel':roll<.31?'forest':'ground';
+ }));
+ for(let y=1;y<size-1;y++)for(let x=1;x<size-1;x++){
+  if(x>=3&&x<=5||x>=size-6&&x<=size-4||y>=3&&y<=5||y>=size-6&&y<=size-4)map[y][x]='ground';
+ }
+ for(const [cx,cy]of bases){
+  for(let y=cy-1;y<=cy+1;y++)for(let x=cx-1;x<=cx+1;x++)if(x>0&&y>0&&x<size-1&&y<size-1)map[y][x]='brick';
+  map[cy][cx]='base';
+ }
+ // Same-side starts need a screen, with two clear lanes left for a bypass.
+ for(let i=0;i+4<starts.length;i++){
+  const j=i+4;
+  const a=starts[i],b=starts[j];
+  if(a[2]!==b[2])continue;
+  map[(a[1]+b[1])/2][(a[0]+b[0])/2]='steel';
+ }
+ if(clearance)for(const [cx,cy]of bases){
+  // Two full empty cells around the U-shaped shield; keep the outer boundary.
+  for(let y=Math.max(1,cy-3);y<=Math.min(size-2,cy+3);y++)for(let x=Math.max(1,cx-3);x<=Math.min(size-2,cx+3);x++){
+   if(Math.abs(x-cx)<=1&&Math.abs(y-cy)<=1)continue;
+   if(map[y][x]==='brick'||map[y][x]==='steel')map[y][x]='ground';
+  }
+ }
+ return map;
+}
+export function generateMap(seed,{version=5,count=3}={}){
+ if(![1,2,3,4,5].includes(version))throw new Error('Unsupported Battle Code version');
+ if(version>=4)return generatePerimeterMap(seed,count,version>=5);
  if(count!==3)return generateLargeMap(seed,count);
  const random=rng(seed),map=Array.from({length:SIZE},(_,y)=>Array.from({length:SIZE},(_,x)=>x===0||y===0||x===20||y===20?'steel':'ground'));
  for(let y=1;y<=10;y++)for(let x=1;x<=10;x++){
@@ -55,9 +96,9 @@ function generateLargeMap(seed,count){
  return map;
 }
 const fallback=analyzeStrategy('function strategy(){return {type:"wait"}}');
-export function createGame(seed,{names=pickNames(seed),analyses=null,rotation=0,version=3}={}){
+export function createGame(seed,{names=pickNames(seed),analyses=null,rotation=0,version=5}={}){
  const COUNT=names.length;if(COUNT<2)throw new Error('A match needs at least two players');analyses??=Array(COUNT).fill(fallback);
- const layout=COUNT===3?{slots,forts}:gridSlots(COUNT),starts=layout.slots,baseSlots=layout.forts;
+ const layout=version>=4?perimeterLayout(COUNT):COUNT===3?{slots,forts}:gridSlots(COUNT),starts=layout.slots,baseSlots=layout.forts;
  rotation=((rotation%COUNT)+COUNT)%COUNT;
  return {version,seed:seed>>>0,names:[...names],rotation,tick:0,map:generateMap(seed,{version,count:COUNT}),players:Array.from({length:COUNT},(_,id)=>{const slot=(id+rotation)%COUNT,[x,y,dir]=starts[slot];return {id,slot,x,y,dir,hp:3,alive:true,speed:analyses[id]?.speed||0,analysis:analyses[id]??null,lastAction:null,hits:0,bricks:0,eliminatedAt:null,eliminationReason:null};}),bases:Array.from({length:COUNT},(_,id)=>{const [x,y]=baseSlots[(id+rotation)%COUNT];return {id,x,y,hp:1,active:true};}),events:[],effects:[],decisions:[],done:false,winner:null,reason:null};
 }
@@ -109,7 +150,7 @@ export function step(g,actions){
  }
  for(const id of order){const p=g.players[id];if(acts[id].type!=='shoot')continue;
   if(!p.alive){log(id,'Shot cancelled: player eliminated');continue;}
-  const hit=ray(g,id);g.effects.push({type:'shot',id,from:{x:p.x,y:p.y},...hit});
+  const hit=ray(g,id);g.effects.push({...hit,type:'shot',id,from:{x:p.x,y:p.y},direction:p.dir,...(hit.id===undefined?{}:{targetId:hit.id})});
   if(hit.kind==='brick'){g.map[hit.y][hit.x]='ground';p.bricks++;log(id,'Brick destroyed');}
   else if(hit.kind==='tank'){const target=g.players[hit.id];target.hp--;p.hits++;log(id,g.names[target.id]+' hit · '+target.hp+' / 3 armor left');if(target.hp===0)eliminate(target.id,'tank destroyed');}
   else if(hit.kind==='base'){const b=g.bases[hit.id];b.hp=0;g.effects.push({type:'explosion',x:b.x,y:b.y});log(id,hit.id===id?'Own HQ destroyed':g.names[hit.id]+' HQ destroyed');eliminate(hit.id,'base destroyed');}

@@ -1,0 +1,23 @@
+[Unit]
+Description=CodeGames authenticated administration and public battle data
+After=network.target
+
+[Service]
+User=codegames
+Group=codegames
+WorkingDirectory=/opt/codegames/current
+Environment=CODEGAMES_CONFIG=/etc/codegames/config.json
+Environment=CODEGAMES_ADMIN_AUTH=/etc/codegames/admin-auth.json
+EnvironmentFile=/etc/codegames/runtime.env
+ExecStart=/opt/codegames/bin/node server/admin.mjs
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/codegames
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

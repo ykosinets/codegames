@@ -1,0 +1,85 @@
+import {createServer} from 'node:http';
+import {readFile,stat} from 'node:fs/promises';
+import {resolve,join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {randomBytes,scryptSync,timingSafeEqual,createHash} from 'node:crypto';
+import {loadSettings,saveSettings} from './settings.mjs';
+import {readReplay} from '../multiplayer/engines.mjs';
+import {importReplay} from '../fighting/engine.mjs';
+const root=resolve(import.meta.dirname,'..');
+const revision=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const replayPattern=/^\/runs\/(\d{8}T\d{4}Z)\/(capture|tanks|snake|fight)\/match-\d+\.json$/;
+function playback(loaded){
+ const frames=loaded.frames.map(frame=>{const {decisions,events,errors,...visible}=frame;return {...visible,players:visible.players.map(({analysis,...player})=>player)};});
+ return {kind:loaded.kind,frames};
+}
+export function createAdminServer(config,auth){
+ const token=randomBytes(32).toString('hex');let writing=false,loading=false;const cache=new Map();
+ const publicRoot=join(config.stateDirectory,'published');
+ async function index(){try{return JSON.parse(await readFile(join(publicRoot,'index.json'),'utf8'));}catch(e){if(e.code==='ENOENT')return {runs:[]};throw e;}}
+ async function replay(file){
+  if(!replayPattern.test(file))throw new Error('Invalid replay path');
+  const path=join(publicRoot,file.slice(1)),info=await stat(path);if(info.size>15*1024*1024)throw new Error('Replay exceeds 15 MB');
+  const key=file+':'+info.mtimeMs;if(cache.has(key))return cache.get(key);
+  if(loading)throw new Error('A replay is loading. Try again shortly.');loading=true;
+  try{const data=JSON.parse(await readFile(path,'utf8')),loaded=data.format==='codegames-fighting-replay'?importReplay(data):readReplay(data);const value={...loaded,kind:file.split('/')[3]};cache.clear();cache.set(key,value);return value;}finally{loading=false;}
+ }
+ return createServer(async(req,res)=>{
+  const send=(status,value,type='application/json')=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':req.url.startsWith('/admin/worker-')?"default-src 'none'; script-src 'unsafe-eval'; connect-src 'none'; worker-src 'none'":(req.url.startsWith('/admin/arcade.html')||req.url.startsWith('/admin/demos/'))?"default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' about: blob:; object-src 'none'; base-uri 'self'":"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'"});res.end(type==='application/json'?JSON.stringify(value):value);};
+  try{
+   const url=new URL(req.url,'http://localhost');
+   if(url.pathname==='/viewer/api/latest'&&req.method==='GET'){
+    if(url.searchParams.has('replay'))return send(403,{error:'Battle history is available in the admin panel'});
+    const list=await index();let file;
+    for(const run of list.runs){
+     const matches=Object.values(run.games||{}).flatMap(game=>game.matches||[]);
+     if(matches.length){file=matches.at(-1).replay;break;}
+    }
+    if(!file)return send(200,{frames:[],message:'The next battle will appear here after the scheduled run.'});
+    return send(200,playback(await replay(file)));
+   }
+   if(!url.pathname.startsWith('/admin/')&&!url.pathname.startsWith('/runs/'))return send(404,{error:'Not found'});
+   let authorized=false;
+   if(req.headers.authorization?.startsWith('Basic ')){
+    const raw=Buffer.from(req.headers.authorization.slice(6),'base64').toString(),colon=raw.indexOf(':');
+    if(colon>=0&&raw.slice(0,colon)===auth.username&&raw.length<1024){const actual=scryptSync(raw.slice(colon+1),auth.salt,32),expected=Buffer.from(auth.hash,'hex');authorized=expected.length===actual.length&&timingSafeEqual(actual,expected);}
+   }
+   if(!authorized){res.setHeader('WWW-Authenticate','Basic realm="CodeGames admin", charset="UTF-8"');return send(401,{error:'Administrator sign-in required'});}
+   if(url.pathname.startsWith('/runs/')&&req.method==='GET'){
+    if(url.pathname==='/runs/index.json')return send(200,await index());
+    if(!replayPattern.test(url.pathname))return send(404,{error:'Not found'});
+    const path=join(publicRoot,url.pathname.slice(1));if((await stat(path)).size>15*1024*1024)throw new Error('Replay exceeds 15 MB');
+    return send(200,JSON.parse(await readFile(path,'utf8')));
+   }
+   if(url.pathname==='/admin/api/status'&&req.method==='GET'){
+    const settings=await loadSettings(config);return send(200,{settings,revision:revision(settings),csrf:token,index:await index()});
+   }
+   if(url.pathname==='/admin/api/settings'&&req.method==='POST'){
+    if(req.headers.origin!==auth.origin||req.headers['x-csrf-token']!==token)return send(403,{error:'Reload the admin page before saving'});
+    if(writing)return send(409,{error:'Settings are being updated'});writing=true;
+    try{
+     let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>4096)return send(413,{error:'Request too large'});}
+     const payload=JSON.parse(body),current=await loadSettings(config);
+     if(payload.revision!==revision(current))return send(409,{error:'Settings changed. Reload before saving.'});
+     const settings=await saveSettings(config,payload.settings);return send(200,{settings,revision:revision(settings)});
+    }finally{writing=false;}
+   }
+   if(url.pathname==='/admin/api/replay'&&req.method==='GET')return send(200,playback(await replay(url.searchParams.get('replay'))));
+   if(url.pathname==='/admin/api/log'&&req.method==='GET'){
+    const loaded=await replay(url.searchParams.get('replay'));
+    return send(200,{names:loaded.game.names,reason:loaded.game.reason,errors:loaded.game.errors||[],turns:loaded.frames.map(frame=>({tick:frame.tick,events:frame.events||[],decisions:frame.decisions||[]}))});
+   }
+   if(req.method!=='GET')return send(405,{error:'Method not allowed'});
+   const assets={'/admin/watch.html':['dist/index.html','text/html'],'/admin/viewer/app.js':['dist/viewer/app.js','text/javascript'],'/admin/viewer/style.css':['dist/viewer/style.css','text/css'],'/admin/worker-multiplayer.js':['dist/admin/worker-multiplayer.js','text/javascript'],'/admin/worker-fighting.js':['dist/admin/worker-fighting.js','text/javascript'],'/admin/':['admin/index.html','text/html'],'/admin/index.html':['admin/index.html','text/html'],'/admin/admin.js':['admin/admin.js','text/javascript'],'/admin/style.css':['viewer/style.css','text/css'],'/admin/arcade.html':['dist/admin/arcade.html','text/html']};
+   let asset=assets[url.pathname];
+   if(/^\/admin\/demos\/[a-z-]+-demo\.html$/.test(url.pathname))asset=['dist'+url.pathname,'text/html'];
+   if(!asset)return send(404,{error:'Not found'});
+   return send(200,await readFile(join(root,asset[0])),asset[1]);
+  }catch(error){if(error.code==='ENOENT')return send(404,{error:'No recorded battle yet'});console.error(error.message);send(400,{error:error.code?'Unable to read battle data':error.message});}
+ });
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const config=JSON.parse(await readFile(process.env.CODEGAMES_CONFIG||'/etc/codegames/config.json','utf8'));
+ const auth=JSON.parse(await readFile(process.env.CODEGAMES_ADMIN_AUTH||'/etc/codegames/admin-auth.json','utf8'));
+ createAdminServer(config,auth).listen(Number(process.env.PORT||4190),'127.0.0.1',()=>console.log('CodeGames admin listening on loopback'));
+}

@@ -3,11 +3,19 @@
   "branch": "main",
   "stateDirectory": "/var/lib/codegames",
   "demoFallback": true,
-  "games": ["capture", "tanks", "snake", "fight"],
   "bot": {
     "command": "/usr/bin/sudo",
-    "args": ["-n", "/usr/local/sbin/codegames-bot"],
+    "args": [
+      "-n",
+      "/usr/local/sbin/codegames-bot"
+    ],
     "startupMs": 15000,
     "decisionMs": 250
+  },
+  "league": {
+    "activeGame": "tanks",
+    "intervalMinutes": 60,
+    "maxPlayersPerSession": 8,
+    "winsToWin": 3
   }
 }

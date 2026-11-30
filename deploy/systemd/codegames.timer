@@ -1,8 +1,8 @@
 [Unit]
-Description=Run the CodeGames league every hour
+Description=Check the configurable CodeGames schedule every minute
 
 [Timer]
-OnCalendar=hourly
+OnCalendar=*-*-* *:*:00
 Persistent=true
 AccuracySec=1s
 Unit=codegames.service
