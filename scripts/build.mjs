@@ -34,4 +34,5 @@ await writeFile(dist+'/league/index.html','<!doctype html><meta http-equiv="refr
 await mkdir(dist+'/viewer',{recursive:true});
 for(const file of ['index.html','style.css'])await copyFile(root+'/viewer/'+file,dist+(file==='index.html'?'/index.html':'/viewer/'+file));
 await build({entryPoints:[root+'/viewer/app.mjs'],bundle:true,format:'iife',platform:'browser',target:'es2022',minify:true,outfile:dist+'/viewer/app.js'});
-console.log('Built arcade, 6 standalone demos and league viewer');
+await build({entryPoints:[root+'/admin/admin.js'],bundle:true,format:'iife',platform:'browser',target:'es2022',minify:true,outfile:dist+'/admin/admin.js'});
+console.log('Built arcade, 6 standalone demos, admin and league viewer');

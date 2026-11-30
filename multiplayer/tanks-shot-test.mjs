@@ -57,6 +57,16 @@ try{
  for(const [phase,showMuzzleFlash,expected]of [[1,true,1],[1,false,0],[.1,false,1],[.8,false,0]]){
   const context=fakeContext();drawBattle(context,game,{phase,showMuzzleFlash});assert.equal(context.flashes,expected);
  }
+ for(const [phase,showMuzzleFlash]of [[1,true],[.1,false]]){
+  // A tank may fire and then be destroyed later in the same turn.
+  game.players[0].alive=false;
+  let context=fakeContext();drawBattle(context,game,{phase,showMuzzleFlash});assert.equal(context.flashes,0,'Destroyed tanks have no muzzle flash');
+  game.players[0].alive=true;
+  context=fakeContext();drawBattle(context,game,{phase,showMuzzleFlash,hideMuzzleFlash:true});assert.equal(context.flashes,0,'The last replay frame suppresses all flashes');
+  game.done=true;
+  context=fakeContext();drawBattle(context,game,{phase,showMuzzleFlash});assert.equal(context.flashes,0,'Finished games have no muzzle flash');
+  game.done=false;
+ }
  tanks.step(game,[wait,wait,wait]);const context=fakeContext();drawBattle(context,game,{phase:1,showMuzzleFlash:true});assert.equal(context.flashes,0);
 }finally{if(previousDocument===undefined)delete globalThis.document;else globalThis.document=previousDocument;}
-console.log('PASS: paused shot frames keep a muzzle flash; animation uses a short flash; wait frames never retain it');
+console.log('PASS: paused shot frames keep a muzzle flash; animation uses a short flash; wait/dead/final frames never retain it');

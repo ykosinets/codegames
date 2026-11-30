@@ -69,3 +69,12 @@ body[data-view=client][data-kind=fight] .viewer{max-width:min(1440px,calc((100dv
 .fireworks span:nth-child(3){left:52%;top:72%;animation-delay:1200ms}
 @keyframes card-fireworks{0%{transform:translate(-50%,-50%) scale(0);opacity:0}12%{opacity:1}100%{transform:translate(-50%,-50%) scale(1.4);opacity:0}}
 @media(prefers-reduced-motion:reduce){.fireworks span{animation:none;opacity:.4;transform:scale(.8)}}
+
+.admin .settings-actions{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:16px}
+.admin .settings-actions #status{flex:1;grid-column:auto}
+.admin #saveSettings{width:144px;flex:none}
+.admin .toolbar{display:grid;grid-template-columns:minmax(0,240px) minmax(0,240px) minmax(104px,1fr);align-items:end;gap:16px}
+.admin .toolbar label{min-width:0}
+.admin .toolbar select{width:100%}
+.admin #refresh{width:104px;justify-self:end}
+.admin .event-log{white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto;background:#101923;color:#bfcede;padding:16px;font:12px/20px ui-monospace,monospace}

@@ -3,6 +3,7 @@ export function rng(seed){return()=>{seed+=0x6D2B79F5;let t=Math.imul(seed^seed>
 const names=['Max','Robin','Alex','Sam','Charlie','Taylor','Morgan','Jordan','Casey','Riley'];
 export const playerName=i=>names[i%names.length]+(i<names.length?'':' '+(Math.floor(i/names.length)+1));
 export function color(i){const h=(158+i*137.508)%360,s=.65,l=.7;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0');};return '#'+f(0)+f(8)+f(4);}
+export const playerColor=(kind,id)=>kind==='fight'?['#73f6d1','#ff9b67'][id]:color(id);
 export const palette=new Proxy([], {get:(a,k)=>/^\d+$/.test(String(k))?color(+k):a[k]});
 export function namesFor(seed,count){return Array.from({length:count},(_,i)=>playerName(i));}
 export function gridSlots(count,{snake=false}={}){if(!Number.isSafeInteger(count)||count<2)throw new Error('A match needs at least two players');const cols=Math.ceil(Math.sqrt(count)),rows=Math.ceil(count/cols),stride=snake?12:10,size=Math.max(21,Math.max(cols,rows)*stride+(snake?3:1));return {size,slots:Array.from({length:count},(_,i)=>snake?[3+(i%cols)*stride,7+Math.floor(i/cols)*stride,0]:[5+(i%cols)*stride,8+Math.floor(i/cols)*stride,2]),forts:Array.from({length:count},(_,i)=>[5+(i%cols)*stride,5+Math.floor(i/cols)*stride])};}

@@ -42,7 +42,7 @@ try{
  const archived=await (await fetch(base+'/admin/api/replay?replay='+encodeURIComponent(file),{headers})).json();assert.equal(archived.frames[0].names[0],'Alice');
  const history=await (await fetch(base+'/admin/api/status',{headers})).json();assert.equal(history.index.runs[1].games.tanks.matches.length,2);
  const viewer=await (await fetch(base+'/viewer/api/latest')).json();assert.equal(viewer.frames[0].names[0],'Latest');assert.equal(viewer.kind,'tanks');assert.equal(viewer.frames.length,2);assert.equal(viewer.frames[1].decisions,undefined);assert.equal(viewer.frames[1].events,undefined);assert.equal(viewer.frames[0].players[0].analysis,undefined);assert.ok(!JSON.stringify(viewer).includes('function strategy'));
- const log=await (await fetch(base+'/admin/api/log?replay='+encodeURIComponent(file),{headers})).json();assert.equal(log.turns.length,2);assert.ok(log.turns[1].events.length);assert.ok(log.turns[1].decisions.length);
+ const log=await (await fetch(base+'/admin/api/log?replay='+encodeURIComponent(file),{headers})).json();assert.equal(log.turns.length,2);assert.ok(log.turns[1].events.length);assert.equal(log.kind,'tanks');assert.equal(log.turns[1].decisions,undefined);
  // New map replays carry a version; historical multiplayer files default to v3.
  const historical=create('tanks',42,['Alice','Bob'],sources,0,undefined,undefined,3),data=record(historical,sources,[snapshot(historical)]);delete data.tankVersion;assert.deepEqual(readReplay(data).game.map,historical.map);
 }finally{await new Promise(resolve=>server.close(resolve));await rm(directory,{recursive:true,force:true});}
