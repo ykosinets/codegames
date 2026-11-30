@@ -63,4 +63,4 @@ The Battle selector lists **Battle 1**, **Battle 2**, etc. for a multi-win serie
 
 The public API returns only sanitized frames and battle labels from the newest run containing matches. A stale selection returns HTTP 409 and the player reloads the latest list. Arbitrary replay paths and older series are unavailable publicly. Admin history remains complete.
 
-Notifications and their settings have been removed. Old settings files containing the retired notification lead field remain readable; the next admin save drops that field. No GitHub sign-in is included. The rules footer note is removed and battles with complexity weighting disabled omit the complexity paragraph.
+Notifications and their settings have been removed. Old settings files containing the retired notification lead field remain readable; the next admin save drops that field. No GitHub sign-in is included. The rules footer note is removed and the complexity paragraph is omitted whenever the current admin setting or the recorded battle disables weighting. This affects explanatory text only; historical battle results and mechanics retain their recorded setting.

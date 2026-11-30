@@ -6,7 +6,7 @@ import {drawFight} from '../fighting/renderer.mjs';
 import {playerColor} from '../multiplayer/common.mjs';
 const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d');
 document.body.dataset.view=location.pathname==='/admin/watch.html'?'admin':'client';
-let frames=[],kind,cursor=0,playing=false,start=0,loadRequest=0,seriesId,selectedBattle;
+let frames=[],kind,cursor=0,playing=false,start=0,loadRequest=0,seriesId,selectedBattle,rulesSettings={};
 const pace=()=>650/Number($('speed').value);
 const speedCookie='codegames_playback_speed',allowedSpeeds=['0.5','1','2','4'];
 try{const saved=document.cookie.split(';').map(part=>part.trim()).find(part=>part.startsWith(speedCookie+'='))?.slice(speedCookie.length+1);if(allowedSpeeds.includes(saved))$('speed').value=saved;}catch{}
@@ -27,7 +27,7 @@ $('play').onclick=()=>{if(cursor===frames.length-1)return replay();playing=!play
 $('previous').onclick=()=>seek(cursor-1);$('next').onclick=()=>seek(cursor+1);$('end').onclick=()=>seek(frames.length-1);$('seek').oninput=()=>seek(+$('seek').value);$('replay').onclick=$('overlayReplay').onclick=replay;$('speed').onchange=()=>{start=performance.now();try{document.cookie=speedCookie+'='+$('speed').value+'; Max-Age=31536000; Path=/; SameSite=Lax'+(location.protocol==='https:'?'; Secure':'');}catch{}};
 $('rulesButton').onclick=()=>{
  playing=false;update();
- const rules=gameRules(kind,frames[cursor]);$('rulesTitle').textContent=rules.title;$('rulesIntro').textContent=rules.intro;
+ const rules=gameRules(kind,{...frames[cursor],...rulesSettings});$('rulesTitle').textContent=rules.title;$('rulesIntro').textContent=rules.intro;
  $('rulesList').replaceChildren(...rules.items.map(text=>{const item=document.createElement('li');item.textContent=text;return item;}));
  $('rulesDialog').showModal();
 };
@@ -57,7 +57,7 @@ async function load(selection){
   const response=await fetch(endpoint,{cache:'no-store'}),data=await response.json();if(request!==loadRequest)return;
   if(response.status===409&&!isAdmin)return load();
   if(!response.ok)throw new Error(data.error||'Unable to load battle');
-  frames=data.frames;kind=data.kind;cursor=0;seriesId=data.series?.id;selectedBattle=data.series?.selectedBattle;
+  frames=data.frames;kind=data.kind;rulesSettings=data.rules||{};cursor=0;seriesId=data.series?.id;selectedBattle=data.series?.selectedBattle;
   $('battleSelect').replaceChildren(...(data.series?.battles||[]).map(battle=>{const option=document.createElement('option');option.value=battle.id;option.textContent=battle.label;return option;}));
   $('battleSelect').value=selectedBattle??'';$('battleSelection').hidden=isAdmin||!data.series?.showSelector;
   document.body.dataset.kind=kind;update();if(frames.length)$('overlay').hidden=true;else{$('overlay').hidden=false;$('message').textContent=data.message;setTimeout(()=>load(),60000);}

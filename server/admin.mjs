@@ -10,9 +10,9 @@ import {importReplay} from '../fighting/engine.mjs';
 const root=resolve(import.meta.dirname,'..');
 const revision=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const replayPattern=/^\/runs\/(\d{8}T\d{4}Z)\/(capture|tanks|snake|fight)\/match-\d+\.json$/;
-function playback(loaded){
+function playback(loaded,{considerComplexity=true}={}){
  const frames=loaded.frames.map(frame=>{const {decisions,events,errors,...visible}=frame;return {...visible,players:visible.players.map(({analysis,...player})=>player)};});
- return {kind:loaded.kind,frames};
+ return {kind:loaded.kind,frames,rules:{considerComplexity:considerComplexity&&loaded.game.considerComplexity!==false}};
 }
 export function createAdminServer(config,auth){
  const token=randomBytes(32).toString('hex');let writing=false,loading=false;const cache=new Map();
@@ -37,7 +37,7 @@ export function createAdminServer(config,auth){
     const selected=url.searchParams.get('battle')??String(series.battles.length-1);
     if(!/^(0|[1-9]\d*)$/.test(selected)||!series.battles[Number(selected)]||url.searchParams.has('battle')&&!url.searchParams.has('series'))return send(400,{error:'Choose a battle from the latest series'});
     const battle=series.battles[Number(selected)];
-    return send(200,{...playback(await replay(battle.file)),series:{id:series.id,selectedBattle:selected,showSelector:series.showSelector,battles:series.battles.map(({id,label})=>({id,label}))}});
+    return send(200,{...playback(await replay(battle.file),await loadSettings(config)),series:{id:series.id,selectedBattle:selected,showSelector:series.showSelector,battles:series.battles.map(({id,label})=>({id,label}))}});
    }
    if(!url.pathname.startsWith('/admin/')&&!url.pathname.startsWith('/runs/'))return send(404,{error:'Not found'});
    let authorized=false;
@@ -65,7 +65,7 @@ export function createAdminServer(config,auth){
      const settings=await saveSettings(config,payload.settings);return send(200,{settings,revision:revision(settings)});
     }finally{writing=false;}
    }
-   if(url.pathname==='/admin/api/replay'&&req.method==='GET')return send(200,playback(await replay(url.searchParams.get('replay'))));
+   if(url.pathname==='/admin/api/replay'&&req.method==='GET')return send(200,playback(await replay(url.searchParams.get('replay')),await loadSettings(config)));
    if(url.pathname==='/admin/api/log'&&req.method==='GET'){
     const loaded=await replay(url.searchParams.get('replay'));
     return send(200,{kind:loaded.kind,names:loaded.game.names,reason:loaded.game.reason,errors:loaded.game.errors||[],turns:loaded.frames.map(frame=>({tick:frame.tick,events:frame.events||[]}))});
