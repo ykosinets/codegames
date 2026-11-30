@@ -45,7 +45,7 @@ canvas{display:block;width:100%;aspect-ratio:1;object-fit:contain}
 .admin .toolbar select{max-width:304px}
 @media(max-width:600px){body{padding:12px}.controls #replay{margin-left:auto}.admin form{grid-template-columns:1fr}.admin section{padding:16px}}
 
-@media(max-height:824px){body:not([data-kind=fight]) .viewer{max-width:min(1000px,calc(100dvh - 248px))}}
+@media(max-height:876px){body:not([data-kind=fight]) .viewer{max-width:min(1000px,calc(100dvh - 248px))}}
 
 body[data-view=client] .viewer{display:grid;grid-template-columns:192px minmax(0,1fr);column-gap:16px;row-gap:12px;max-width:min(1248px,calc(100dvh + 104px));align-items:start}
 body[data-view=client] .players{grid-column:1;grid-row:1 / span 2;display:flex;flex-direction:column;gap:8px;margin:0}
@@ -53,7 +53,7 @@ body[data-view=client] .player{flex:none;width:100%}
 body[data-view=client] .screen{grid-column:2;grid-row:1}
 body[data-view=client] .controls{grid-column:2;grid-row:2;margin-top:0}
 body[data-view=client][data-kind=fight] .viewer{max-width:min(1440px,calc((100dvh - 104px)*12/7 + 208px))}
-@media(max-height:736px){body[data-view=client]:not([data-kind=fight]) .viewer{max-width:min(1248px,calc(100dvh + 52px))}}
+@media(max-height:788px){body[data-view=client]:not([data-kind=fight]) .viewer{max-width:min(1248px,calc(100dvh + 52px))}}
 @media(max-width:760px){
  body[data-view=client] .viewer{display:block;max-width:min(1000px,calc(100dvh - 248px))}
  body[data-view=client] .players{flex-direction:row;flex-wrap:wrap;margin-bottom:12px}
@@ -69,3 +69,25 @@ body[data-view=client][data-kind=fight] .viewer{max-width:min(1440px,calc((100dv
 .fireworks span:nth-child(3){left:52%;top:72%;animation-delay:1200ms}
 @keyframes card-fireworks{0%{transform:translate(-50%,-50%) scale(0);opacity:0}12%{opacity:1}100%{transform:translate(-50%,-50%) scale(1.4);opacity:0}}
 @media(prefers-reduced-motion:reduce){.fireworks span{animation:none;opacity:.4;transform:scale(.8)}}
+
+.admin .settings-actions{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:16px}
+.admin .settings-actions #status{flex:1;grid-column:auto}
+.admin #saveSettings{width:144px;flex:none}
+.admin .toolbar{display:grid;grid-template-columns:minmax(0,240px) minmax(0,240px) minmax(104px,1fr);align-items:end;gap:16px}
+.admin .toolbar label{min-width:0}
+.admin .toolbar select{width:100%}
+.admin #refresh{width:104px;justify-self:end}
+.admin .event-log{white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto;background:#101923;color:#bfcede;padding:16px;font:12px/20px ui-monospace,monospace}
+
+.playback-options{display:flex;align-items:center;gap:8px;flex:none}
+.playback-options label{justify-content:space-between}
+.controls #rulesButton{display:grid;place-items:center}
+.rules-dialog{width:640px;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);margin:auto;padding:24px;background:#1a2838;color:#f1f6fc;overflow:auto}
+.rules-dialog::backdrop{background:#06121acc}
+.rules-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;position:sticky;top:0;background:#1a2838;padding-bottom:12px}
+.rules-header h2{margin:0;font-size:24px;line-height:32px}
+.rules-header button{width:44px;flex:none;padding:0;font-size:32px;line-height:44px}
+.rules-dialog p{margin:16px 0;line-height:24px}
+.rules-dialog ul{margin:16px 0 0;padding-left:24px}
+.rules-dialog li{margin:12px 0;line-height:24px}
+.rules-dialog .rules-note{font-size:14px;line-height:20px;color:#bfcede;margin-bottom:0}

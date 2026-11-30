@@ -27,7 +27,7 @@ The ownership check runs trusted base-branch code and reads PR files as data. A 
 
 The public homepage shows a recorded battle with participant cards, playback, turn stepping, timeline, replay buttons and speed selection. Administration at `/admin/` requires HTTP Basic authentication over HTTPS. It contains the strategy playground, active game, interval, session size, series target, run results and full event/decision logs.
 
-A minute timer checks the configured interval (60 minutes by default). One accepted Git commit and settings snapshot are frozen for a run. Strategies run in separate restricted Docker containers. When the roster exceeds the session limit, balanced groups play series and their winners advance. A group that reaches the draw safety limit ends the competition without a champion. CodeFight retains a tournament where every pair meets once, one point per victory.
+A minute timer checks the configured interval (60 minutes by default). New games run when the selected strategies, roster, settings or installed engine release have changed; identical inputs are skipped. One accepted Git commit and settings snapshot are frozen for a run. Strategies run in separate restricted Docker containers. When the roster exceeds the session limit, balanced groups play series and their winners advance. A group that reaches the draw safety limit ends the competition without a champion. CodeFight retains a tournament where every pair meets once, one point per victory.
 
 Raw replays and playground demos require administrator authentication. The public viewer receives frames without strategy source, decisions or event logs.
 

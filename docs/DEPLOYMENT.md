@@ -95,7 +95,7 @@ sudo systemctl status codegames-admin.service
 sudo docker ps --filter name=codegames-bot-
 ```
 
-A successful service exit publishes a complete run or reports an already-published slot. The authenticated admin panel shows the commit, UTC slot, standings and every recorded match. The public homepage shows battle playback. Failed runs keep earlier published results intact and produce a nonzero service exit. A bot's strategy failure is recorded as a forfeit and does not fail the whole run.
+A successful service exit publishes a complete run, reports an already-published slot, or reports `no-changes`. The authenticated admin panel shows the commit, UTC slot, standings and every recorded match. The public homepage shows battle playback. Failed runs keep earlier published results intact and produce a nonzero service exit. A bot's strategy failure is recorded as a forfeit and does not fail the whole run.
 
 Inspect the latest index timestamp and the journal after any failed service. Check Docker availability, DNS, disk capacity and strategy errors. Start the service again after correcting an infrastructure failure. Hidden `.slot-*` folders in the published `runs` directory can remain after forced termination; remove abandoned staging folders only after verifying the service is stopped. Published runs are retained until an operator explicitly archives or deletes them.
 
@@ -126,3 +126,13 @@ The ownership workflow uses `pull_request_target`, checks out the base commit an
 Official references are [DDEV configuration](https://docs.ddev.com/en/stable/users/configuration/config/), [Docker run constraints](https://docs.docker.com/reference/cli/docker/container/run/), [systemd timers](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html) and [GitHub pull_request_target security](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target).
 
 See [Administration](ADMINISTRATION.md) for access boundaries, settings, tournament rules and code complexity. Back up `/var/lib/codegames/settings.json` and `/etc/codegames/admin-auth.json` along with the other configuration.
+
+## Change detection before a run
+
+At the start of each new configured interval, the runner fetches the accepted branch and compares the active game's effective roster/source, league settings, repository/branch, example fallback, bot limits and installed engine release with the newest published run. Commit IDs alone do not trigger a game: documentation-only commits, inactive-game changes and commits that restore identical active inputs are skipped.
+
+An unchanged interval records `no-changes` in the service journal and `schedule-check.json`, without creating a new run or replay. Minute timer checks reuse that interval's result; commits arriving after the check are considered at the next scheduled interval. Published history and the last visible battle remain available. Infrastructure failures do not advance the successful-input baseline and are retried. A published draw or insufficient-player result counts as a completed check.
+
+The first run, or an upgrade from historical manifests without an input fingerprint, establishes a baseline by running once. A changed game, roster, source, setting or installed engine release triggers the next scheduled game.
+
+Use `--force` on the runner command to play unchanged inputs manually. Without `--slot=...`, a forced CLI run uses the current UTC minute. An existing published slot is never overwritten, even with force; choose another minute/unused slot for another manual run. Keep the existing `flock` wrapper around manual commands.

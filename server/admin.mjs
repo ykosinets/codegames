@@ -67,10 +67,10 @@ export function createAdminServer(config,auth){
    if(url.pathname==='/admin/api/replay'&&req.method==='GET')return send(200,playback(await replay(url.searchParams.get('replay'))));
    if(url.pathname==='/admin/api/log'&&req.method==='GET'){
     const loaded=await replay(url.searchParams.get('replay'));
-    return send(200,{names:loaded.game.names,reason:loaded.game.reason,errors:loaded.game.errors||[],turns:loaded.frames.map(frame=>({tick:frame.tick,events:frame.events||[],decisions:frame.decisions||[]}))});
+    return send(200,{kind:loaded.kind,names:loaded.game.names,reason:loaded.game.reason,errors:loaded.game.errors||[],turns:loaded.frames.map(frame=>({tick:frame.tick,events:frame.events||[]}))});
    }
    if(req.method!=='GET')return send(405,{error:'Method not allowed'});
-   const assets={'/admin/watch.html':['dist/index.html','text/html'],'/admin/viewer/app.js':['dist/viewer/app.js','text/javascript'],'/admin/viewer/style.css':['dist/viewer/style.css','text/css'],'/admin/worker-multiplayer.js':['dist/admin/worker-multiplayer.js','text/javascript'],'/admin/worker-fighting.js':['dist/admin/worker-fighting.js','text/javascript'],'/admin/':['admin/index.html','text/html'],'/admin/index.html':['admin/index.html','text/html'],'/admin/admin.js':['admin/admin.js','text/javascript'],'/admin/style.css':['viewer/style.css','text/css'],'/admin/arcade.html':['dist/admin/arcade.html','text/html']};
+   const assets={'/admin/watch.html':['dist/index.html','text/html'],'/admin/viewer/app.js':['dist/viewer/app.js','text/javascript'],'/admin/viewer/style.css':['dist/viewer/style.css','text/css'],'/admin/worker-multiplayer.js':['dist/admin/worker-multiplayer.js','text/javascript'],'/admin/worker-fighting.js':['dist/admin/worker-fighting.js','text/javascript'],'/admin/':['admin/index.html','text/html'],'/admin/index.html':['admin/index.html','text/html'],'/admin/admin.js':['dist/admin/admin.js','text/javascript'],'/admin/style.css':['viewer/style.css','text/css'],'/admin/arcade.html':['dist/admin/arcade.html','text/html']};
    let asset=assets[url.pathname];
    if(/^\/admin\/demos\/[a-z-]+-demo\.html$/.test(url.pathname))asset=['dist'+url.pathname,'text/html'];
    if(!asset)return send(404,{error:'Not found'});

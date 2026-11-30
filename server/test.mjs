@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,writeFile,readFile,rm} from 'node:fs/promises';
+import {mkdtemp,mkdir,writeFile,readFile,rm,chmod} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -7,6 +7,8 @@ import {strategyIdentity,validateSource,validateOwnership} from '../scripts/vali
 import {BotClient} from './bot-client.mjs';
 import {playMatch,playLeague} from './matches.mjs';
 import {run} from './run.mjs';
+import {runFingerprint} from './change-detection.mjs';
+import {saveSettings} from './settings.mjs';
 import {readReplay} from '../multiplayer/engines.mjs';
 import {importReplay} from '../fighting/engine.mjs';
 assert.deepEqual(strategyIdentity('strategies/snake/alice.js'),{game:'snake',login:'alice'});
@@ -51,5 +53,36 @@ try{
  assert.equal((await run(config,{slot:completed.slot,fetch:false})).status,'already-published');
  const index=JSON.parse(await readFile(join(state,'published/index.json')));assert.equal(index.runs.length,1);assert.equal(index.runs[0].slot,completed.slot);
  const replay=JSON.parse(await readFile(join(state,'published',completed.games.fight.matches[0].replay)));assert.ok(importReplay(replay).game.done);
+ assert.match(completed.inputFingerprint,/^v1:[a-f0-9]{64}$/);
+ assert.equal(runFingerprint({...config,bot:Object.fromEntries(Object.entries(botOptions).reverse())},completed.settings,[...pair].reverse(),completed.engineRelease),completed.inputFingerprint);
+ assert.notEqual(runFingerprint(config,{...completed.settings,winsToWin:4},pair,completed.engineRelease),completed.inputFingerprint);
+ assert.notEqual(runFingerprint(config,completed.settings,pair,'new-engine-release'),completed.inputFingerprint);
+ assert.notEqual(runFingerprint({...config,bot:{...botOptions,decisionMs:999}},completed.settings,pair,completed.engineRelease),completed.inputFingerprint);
+ assert.notEqual(runFingerprint(config,completed.settings,pair.slice(0,1),completed.engineRelease),completed.inputFingerprint);
+ const skipped=await run(config,{slot:'20261130T1600Z',fetch:false});assert.equal(skipped.status,'no-changes');assert.equal(skipped.previousSlot,completed.slot);
+ assert.equal((await run(config,{slot:skipped.slot,fetch:false})).cached,true);
+ await assert.rejects(readFile(join(state,'published/runs',skipped.slot,'manifest.json')),{code:'ENOENT'});
+ assert.equal(JSON.parse(await readFile(join(state,'published/index.json'))).runs.length,1);
+ const accept=()=>execFileSync('git',['--git-dir',join(state,'strategies.git'),'fetch',checkout,'HEAD'],{stdio:'pipe'});
+ await writeFile(join(checkout,'README.md'),'Documentation update');await mkdir(join(checkout,'strategies/snake'),{recursive:true});await writeFile(join(checkout,'strategies/snake/charlie.js'),'function strategy(){return {turn:"forward"}}');
+ git('add','.');git('commit','-m','Docs and inactive game');accept();
+ const unrelated=await run(config,{slot:'20261130T1700Z',fetch:false});assert.equal(unrelated.status,'no-changes');assert.notEqual(unrelated.commit,completed.commit);
+ await writeFile(join(checkout,'strategies/fight/alice.js'),'function strategy(){return {type:"punch"}}');git('add','.');git('commit','-m','Active strategy update');accept();
+ const changed=await run(config,{slot:'20261130T1800Z',fetch:false});assert.equal(changed.games.fight.status,'complete');assert.notEqual(changed.inputFingerprint,completed.inputFingerprint);
+ await saveSettings(config,{activeGame:'fight',winsToWin:4});
+ const configured=await run(config,{slot:'20261130T1900Z',fetch:false});assert.equal(configured.games.fight.status,'complete');assert.notEqual(configured.inputFingerprint,changed.inputFingerprint);
+ assert.equal((await run(config,{slot:'20261130T2000Z',fetch:false})).status,'no-changes');
+ const forced=await run(config,{slot:'20261130T2000Z',fetch:false,force:true});assert.equal(forced.games.fight.status,'complete');assert.equal(forced.forced,true);
+ assert.equal((await run(config,{slot:forced.slot,fetch:false,force:true})).status,'already-published');
+ await writeFile(join(checkout,'strategies/fight/bob.js'),'function strategy(){return {type:"kick"}}');git('add','.');git('commit','-m','Retryable strategy update');accept();
+ if(process.getuid?.()!==0){
+  const directory=join(state,'published/runs');await chmod(directory,0o555);
+  try{await assert.rejects(run(config,{slot:'20261130T2200Z',fetch:false}),{code:'EACCES'});}finally{await chmod(directory,0o755);}
+ }
+ const retried=await run(config,{slot:'20261130T2200Z',fetch:false});assert.equal(retried.games.fight.status,'complete');
+ const old={...retried};delete old.inputFingerprint;await writeFile(join(state,'published/runs',retried.slot,'manifest.json'),JSON.stringify(old));
+ const migrated=await run(config,{slot:'20261130T2300Z',fetch:false});assert.equal(migrated.games.fight.status,'complete');assert.ok(migrated.inputFingerprint);
+ assert.equal((await run(config,{slot:'20261201T0000Z',fetch:false})).status,'no-changes');
+
 }finally{await rm(temporary,{recursive:true,force:true});}
-console.log('PASS: registry ownership, syntax checks, bot memory, timeouts, VM globals, isolated-player forfeits, exact replays, full round robin, atomic publishing and hourly idempotency');
+console.log('PASS: registry ownership, syntax checks, bot memory, timeouts, VM globals, isolated-player forfeits, exact replays, full round robin, atomic publishing, slot idempotency, unchanged-input skipping/cache, irrelevant-commit filtering, settings/source change detection, forced runs, failure retry and legacy manifest migration');

@@ -19,7 +19,7 @@ Groups are assigned using a reproducible seeded shuffle and balanced sizes. A on
 
 ## Logs
 
-Choose a run and match in the admin panel. The event log includes all recorded turns without the old recent-events truncation. The decision inspector exposes each player's observed state, submitted action, persistent memory and outcome by turn. A zero-turn strategy forfeit exposes the recorded error. Server/process errors remain in `journalctl -u codegames.service` and `journalctl -u codegames-admin.service` for the operator.
+Choose a run and match in the admin panel. The event log includes all recorded turns without the old recent-events truncation. Every event row uses the same player color as the front-end participant card, including CodeFight. A zero-turn strategy forfeit exposes the recorded error. Server/process errors remain in `journalctl -u codegames.service` and `journalctl -u codegames-admin.service` for the operator.
 
 ## Battle Code deployment
 
@@ -44,6 +44,12 @@ Playback speed is stored for one year in the `codegames_playback_speed` preferen
 
 On desktop, the client player uses a left-hand participant column, with the arena on the right and playback controls directly beneath the arena. Narrow screens stack participant cards above the arena.
 
-Paused replay frames show a static muzzle flash for each shot that actually fired in that turn. Playback uses the short animated flash. Waiting frames and cancelled shots have no flash.
+Paused replay frames show a static muzzle flash for each shot that actually fired in that turn. Playback uses the short animated flash. Waiting frames, cancelled shots and destroyed tanks have no flash. The final replay frame suppresses every muzzle flash, including in partial recordings.
 
 The completed winner card shows an endlessly looping firework effect clipped within the card. Seeking to an earlier turn removes it. Reduced-motion preferences use a static celebration.
+
+The admin history toolbar keeps Run and Battle selectors aligned with Refresh at the right. Save settings is a compact, right-aligned button. Open replay and Decision inspector controls are removed from the admin page.
+
+Scheduled intervals first check for active-strategy, roster, configuration or installed-engine changes. Identical inputs skip the game and keep the previous replay visible. Documentation-only and inactive-game commits do not trigger a new battle. Unchanged checks are reused until the next interval. The first check after introducing this feature establishes a baseline by running once. Operators can use `--force` for a manual rerun in an unused slot.
+
+The replay player has a 44 px note-icon button beside Speed. It opens the current game’s rules in a modal dialog and pauses playback. The close button, Escape key or backdrop dismisses the dialog and restores focus to the rules button.
