@@ -7,7 +7,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "build": "node scripts/build.mjs && node scripts/check-build.mjs",
     "start": "python3 -m http.server 4173 --directory dist --bind 127.0.0.1",
     "test": "node multiplayer/doom-test.mjs && node multiplayer/tanks-snake-test.mjs && node multiplayer/replay-test.mjs && node fighting/test.mjs && node fighting/tournament-test.mjs && node server/test.mjs",
     "league": "node server/run.mjs",

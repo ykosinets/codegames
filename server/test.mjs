@@ -19,6 +19,9 @@ const botOptions={command:process.execPath,args:[resolve('server/bot.mjs')],star
 let bot=new BotClient(botOptions);
 await bot.init('function strategy(state){memory.n=(memory.n||0)+1;return {type:"punch",n:memory.n};}',1);
 assert.equal((await bot.tick({})).action.n,1);assert.equal((await bot.tick({})).action.n,2);bot.close();
+bot=new BotClient(botOptions);
+await bot.init('const memory={n:0};const seed=7;function strategy(state){memory.n++;state.memory.n=(state.memory.n||0)+1;return {type:"punch",n:memory.n,saved:state.memory.n,seed}}',1);
+assert.equal((await bot.tick({})).action.n,1);assert.equal((await bot.tick({})).action.saved,2);bot.close();
 bot=new BotClient(botOptions);await bot.init('function strategy(){while(true){}}',1);await assert.rejects(bot.tick({}),/timed out/);bot.close();
 bot=new BotClient(botOptions);await bot.init('function strategy(){return {type:typeof process+typeof require}}',1);assert.equal((await bot.tick({})).action.type,'undefinedundefined');bot.close();
 const pair=[{name:'alice',source:'function strategy(){return {type:"kick"}}'},{name:'bob',source:'function strategy(){return {type:"punch"}}'}];
