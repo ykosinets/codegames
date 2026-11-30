@@ -9,7 +9,7 @@ export function gameRules(kind,frame={}){
   'All players decide from the start-of-turn state. Movement resolves before shots, so entering a firing lane can cause a hit that same turn.',
   `A tank takes ${tanks.tankHp} hits to destroy. One hit on an exposed headquarters eliminates its owner. Destroy brick protection separately; your own headquarters can also be hit.`,
   'Shots travel straight and stop at the first target or obstacle. Brick breaks in one hit. Concrete blocks tanks and shells. Greenery is decorative.',
-  'Simpler strategy code fires earlier. Conditions, loops, nesting and calls increase complexity; formatting leaves it unchanged. Equal scores rotate priority each turn.',
+  frame.considerComplexity===false?'Algorithm complexity is disabled for this battle. All tanks have equal fire-speed coefficients; shot priority rotates each turn.':'Simpler strategy code fires earlier. Conditions, loops, nesting and calls increase complexity; formatting leaves it unchanged. Equal scores rotate priority each turn.',
   'A tank eliminated before its shot loses that shot. Each player still gets only one action per turn.',
   `The map changes between matches. If several tanks survive after ${limit(tanks.turnLimit)} turns, the match is a draw. Repeating movement can reach this limit.`,
   'A strategy error, invalid action or decision timeout eliminates that player.'
@@ -34,7 +34,7 @@ export function gameRules(kind,frame={}){
  ]};
  if(kind==='fight')return {title:'CodeFight rules',intro:'A turn-based robot duel. Reduce your opponent’s HP to zero.',items:[
   `Each robot starts with ${fight.maxHp} HP and chooses punch, kick, block, dodge or rest each turn. Attacks resolve within the same turn.`,
-  `Punch deals ${fight.punch} base damage; kick deals ${fight.kick}. Simpler strategy code increases the critical-hit chance. Critical attacks multiply damage by ${fight.criticalMultiplier}.`,
+  `Punch deals ${fight.punch} base damage; kick deals ${fight.kick}. ${frame.considerComplexity===false?'Algorithm complexity is disabled: every robot has a 35% critical-hit chance.':'Simpler strategy code increases the critical-hit chance.'} Critical attacks multiply damage by ${fight.criticalMultiplier}.`,
   frame.version<3?'Legacy block prevents 75% of punch damage and 35% of kick damage, and counters for 5 damage.':`Block prevents ${100-Math.round(fight.blockDamageMultiplier*100)}% of incoming attack damage and counters for ${fight.blockCounter} damage.`,
   `Dodge always avoids a kick and avoids a punch with a ${Math.round(fight.punchDodgeChance*100)}% chance. Misses do not cost HP.`,
   `Rest heals up to ${fight.rest} HP, capped at ${fight.maxHp}, while increasing incoming attack damage by ${Math.round((fight.restVulnerability-1)*100)}% that turn.`,

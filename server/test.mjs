@@ -36,6 +36,22 @@ for(const kind of ['capture','tanks']){
  assert.equal(played.game.tick,2);assert.equal(played.game.winner,1);
  assert.equal(readReplay(played.replay).game.winner,1);
 }
+for(const kind of ['tanks','fight']){
+ const players=[{name:'simple',source:'function strategy(){return {type:"'+(kind==='fight'?'punch':'wait')+'"}}'},{name:'complex',source:'function strategy(state){for(let i=0;i<3;i++){if(i===2&&state.tick>0)throw new Error("fixture")}return {type:"'+(kind==='fight'?'kick':'wait')+'"}}'}];
+ const played=await playMatch(kind,players,42,{bot:botOptions,considerComplexity:false});
+ const restored=(kind==='fight'?importReplay:readReplay)(played.replay);
+ assert.equal(played.replay.considerComplexity,false);
+ assert.deepEqual(restored.game.players.map(p=>[p.hp,p.alive,p.analysis.score,p.analysis.critChance]),played.game.players.map(p=>[p.hp,p.alive,p.analysis.score,p.analysis.critChance]));
+ assert.equal(restored.game.winner,played.game.winner);
+ assert.equal(restored.game.considerComplexity,false);
+ assert.notEqual(played.game.players[0].analysis.score,played.game.players[1].analysis.score);
+ assert.ok(played.game.players.every(p=>kind==='fight'?p.analysis.critChance===.35:p.speed===1));
+ const legacy={...played.replay};delete legacy.considerComplexity;
+ const weighted=(kind==='fight'?importReplay:readReplay)(legacy).game;
+ assert.equal(weighted.considerComplexity,true);
+ assert.notEqual(kind==='fight'?weighted.players[0].analysis.critChance:weighted.players[0].speed,kind==='fight'?weighted.players[1].analysis.critChance:weighted.players[1].speed);
+ assert.throws(()=>(kind==='fight'?importReplay:readReplay)({...played.replay,considerComplexity:'false'}));
+}
 const tournament=await playLeague('fight',[...pair,{name:'charlie',source:pair[0].source}],42,{bot:botOptions},async index=>'replay-'+index);
 assert.equal(tournament.matches.length,3);assert.equal(tournament.standings.reduce((sum,p)=>sum+p.played,0),6);
 const temporary=await mkdtemp(join(tmpdir(),'codegames-test-'));

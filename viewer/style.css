@@ -84,10 +84,22 @@ body[data-view=client][data-kind=fight] .viewer{max-width:min(1440px,calc((100dv
 .controls #rulesButton{display:grid;place-items:center}
 .rules-dialog{width:640px;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);margin:auto;padding:24px;background:#1a2838;color:#f1f6fc;overflow:auto}
 .rules-dialog::backdrop{background:#06121acc}
-.rules-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;position:sticky;top:0;background:#1a2838;padding-bottom:12px}
+.rules-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;position:sticky;top:-24px;background:#1a2838;padding-top:24px;padding-bottom:12px}
 .rules-header h2{margin:0;font-size:24px;line-height:32px}
-.rules-header button{width:44px;flex:none;padding:0;font-size:32px;line-height:44px}
+.rules-header button{width:44px;flex:none;padding:0}
+#closeRules{position:relative;height:44px}
+#closeRules::before,#closeRules::after{content:"";position:absolute;top:50%;left:50%;width:24px;height:2px;background:currentColor;transform:translate(-50%,-50%) rotate(45deg);pointer-events:none}
+#closeRules::after{transform:translate(-50%,-50%) rotate(-45deg)}
 .rules-dialog p{margin:16px 0;line-height:24px}
 .rules-dialog ul{margin:16px 0 0;padding-left:24px}
 .rules-dialog li{margin:12px 0;line-height:24px}
 .rules-dialog .rules-note{font-size:14px;line-height:20px;color:#bfcede;margin-bottom:0}
+
+.admin label.complexity-setting{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.admin .complexity-setting input{width:20px;height:20px;margin:0;accent-color:#7ce5d4;cursor:pointer}
+
+.battle-notifications{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.battle-notifications button{width:184px;flex:none}
+.battle-notifications p{flex:1;min-width:160px;margin:0;font-size:14px;line-height:20px;color:#bfcede}
+body[data-view=client] .battle-notifications{grid-column:2;grid-row:3;margin-top:0}
+@media(max-width:760px){body[data-view=client] .battle-notifications{margin-top:12px}}

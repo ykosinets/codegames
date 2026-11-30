@@ -9,10 +9,11 @@ export function validNames(v){return Array.isArray(v)&&v.length===2&&v.every(n=>
 export function bestOfFive(results){const wins=[0,1].map(i=>results.filter(r=>r.winner===i).length),winner=wins[0]>=3?0:wins[1]>=3?1:null;return {wins,winner,done:winner!==null,draws:results.filter(r=>r.winner===null).length};}
 export function rng(seed){let a=seed>>>0;return()=>{a+=0x6D2B79F5;let t=Math.imul(a^a>>>15,1|a);t^=t+Math.imul(t^t>>>7,61|t);return ((t^t>>>14)>>>0)/4294967296;};}
 const minimal=analyzeStrategy("function strategy(){return {type:'punch'}}");
-export function createGame(seed,{names=pickNames(seed),swapped=false,analyses=[minimal,minimal],replayVersion=3}={}){
+export function createGame(seed,{names=pickNames(seed),swapped=false,analyses=[minimal,minimal],replayVersion=3,considerComplexity=true}={}){
  if(!validNames(names))throw new Error('Use two distinct names or GitHub handles, 1–39 characters');
  if(!Number.isInteger(seed)||seed<0||seed>0xffffffff)throw new Error('Seed must be an unsigned integer');
- return {version:replayVersion,seed,swapped,names:[...names],tick:0,players:[0,1].map(id=>({id,hp:100,analysis:analyses[id]?clone(analyses[id]):null,lastAction:null,history:[],damage:0,healed:0,criticals:0,dodged:0,invalid:0})),events:[],effects:[],decisions:[],done:false,winner:null,reason:null};
+ if(typeof considerComplexity!=='boolean')throw new Error('Invalid complexity setting');
+ return {version:replayVersion,considerComplexity,seed,swapped,names:[...names],tick:0,players:[0,1].map(id=>({id,hp:100,analysis:analyses[id]?{...clone(analyses[id]),...(!considerComplexity?{critChance:.35}:{})}:null,lastAction:null,history:[],damage:0,healed:0,criticals:0,dodged:0,invalid:0})),events:[],effects:[],decisions:[],done:false,winner:null,reason:null};
 }
 export function view(g,id){const p=g.players[id],e=g.players[1-id];const expose=p=>({id:p.id,name:g.names[p.id],hp:p.hp,lastAction:p.lastAction,history:p.history.slice(-8),critChance:p.analysis?.critChance??0,complexity:p.analysis?.score??null});return {tick:g.tick,self:expose(p),enemy:expose(e)};}
 export function roll(g,id,kind){const slot=g.swapped?1-id:id;return rng((g.seed^Math.imul(g.tick,0x9e3779b1)^Math.imul(slot+1,0x85ebca6b)^Math.imul(kind,0xc2b2ae35))>>>0)();}
@@ -43,12 +44,12 @@ export function step(g,actions){
  else if(g.tick>=RULES.turnLimit){g.done=true;g.winner=g.players[0].hp===g.players[1].hp?null:g.players[0].hp>g.players[1].hp?0:1;g.reason='turn limit';}
  return g;
 }
-export function exportReplay(g,sources,frames){return {format:'codegames-fighting-replay',version:g.version,seed:g.seed,swapped:g.swapped,names:[...g.names],sources:[...sources],analyses:g.players.map(p=>clone(p.analysis)),termination:g.reason==='strategy error'?{winner:g.winner,errors:g.errors}:null,turns:frames.slice(1).map(f=>({actions:f.decisions.map(d=>clone(d.action)),memory:f.decisions.map(d=>clone(d.state.memory??{}))}))};}
+export function exportReplay(g,sources,frames){return {format:'codegames-fighting-replay',version:g.version,considerComplexity:g.considerComplexity??true,seed:g.seed,swapped:g.swapped,names:[...g.names],sources:[...sources],analyses:g.players.map(p=>clone(p.analysis)),termination:g.reason==='strategy error'?{winner:g.winner,errors:g.errors}:null,turns:frames.slice(1).map(f=>({actions:f.decisions.map(d=>clone(d.action)),memory:f.decisions.map(d=>clone(d.state.memory??{}))}))};}
 export function importReplay(data){
  if(data?.format!=='codegames-fighting-replay'||![1,2,3].includes(data.version)||!Array.isArray(data.sources)||data.sources.length!==2||!data.sources.every(s=>typeof s==='string'&&s.length<=60000)||!Array.isArray(data.turns)||data.turns.length>200)throw new Error('Invalid fighting replay');
  // Parse source only. Imported strategy code is never executed.
  const analyses=data.sources.map((source,i)=>{try{return analyzeStrategy(source);}catch(error){if(data.termination?.errors?.[i])return null;throw error;}});
- const game=createGame(data.seed,{names:data.names,swapped:!!data.swapped,analyses,replayVersion:data.version}),frames=[snapshot(game)];
+ const game=createGame(data.seed,{names:data.names,swapped:!!data.swapped,analyses,replayVersion:data.version,considerComplexity:data.considerComplexity??true}),frames=[snapshot(game)];
  for(const turn of data.turns){if(game.done||!Array.isArray(turn.actions)||turn.actions.length!==2||turn.actions.some(a=>!ACTIONS.includes(a?.type)))throw new Error('Invalid fighting replay turn');step(game,turn.actions);game.decisions.forEach((d,i)=>d.state.memory=clone(turn.memory?.[i]??{}));frames.push(snapshot(game));}
  if(data.termination){if(![null,0,1].includes(data.termination.winner))throw new Error('Invalid replay result');game.done=true;game.reason='strategy error';game.winner=data.termination.winner;game.errors=clone(data.termination.errors??[]);frames[frames.length-1]=snapshot(game);}
  return {game,frames,sources:[...data.sources]};
