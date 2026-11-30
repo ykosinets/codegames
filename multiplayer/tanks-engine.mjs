@@ -19,7 +19,7 @@ export function perimeterLayout(count){
  }
  return {size,slots:starts,forts:bases};
 }
-function generatePerimeterMap(seed,count){
+function generatePerimeterMap(seed,count,clearance=false){
  const {size,slots:starts,forts:bases}=perimeterLayout(count),random=rng(seed);
  const map=Array.from({length:size},(_,y)=>Array.from({length:size},(_,x)=>{
   if(x===0||y===0||x===size-1||y===size-1)return 'steel';
@@ -39,11 +39,18 @@ function generatePerimeterMap(seed,count){
   if(a[2]!==b[2])continue;
   map[(a[1]+b[1])/2][(a[0]+b[0])/2]='steel';
  }
+ if(clearance)for(const [cx,cy]of bases){
+  // Two full empty cells around the U-shaped shield; keep the outer boundary.
+  for(let y=Math.max(1,cy-3);y<=Math.min(size-2,cy+3);y++)for(let x=Math.max(1,cx-3);x<=Math.min(size-2,cx+3);x++){
+   if(Math.abs(x-cx)<=1&&Math.abs(y-cy)<=1)continue;
+   if(map[y][x]==='brick'||map[y][x]==='steel')map[y][x]='ground';
+  }
+ }
  return map;
 }
-export function generateMap(seed,{version=4,count=3}={}){
- if(![1,2,3,4].includes(version))throw new Error('Unsupported Battle Code version');
- if(version>=4)return generatePerimeterMap(seed,count);
+export function generateMap(seed,{version=5,count=3}={}){
+ if(![1,2,3,4,5].includes(version))throw new Error('Unsupported Battle Code version');
+ if(version>=4)return generatePerimeterMap(seed,count,version>=5);
  if(count!==3)return generateLargeMap(seed,count);
  const random=rng(seed),map=Array.from({length:SIZE},(_,y)=>Array.from({length:SIZE},(_,x)=>x===0||y===0||x===20||y===20?'steel':'ground'));
  for(let y=1;y<=10;y++)for(let x=1;x<=10;x++){
@@ -89,7 +96,7 @@ function generateLargeMap(seed,count){
  return map;
 }
 const fallback=analyzeStrategy('function strategy(){return {type:"wait"}}');
-export function createGame(seed,{names=pickNames(seed),analyses=null,rotation=0,version=4}={}){
+export function createGame(seed,{names=pickNames(seed),analyses=null,rotation=0,version=5}={}){
  const COUNT=names.length;if(COUNT<2)throw new Error('A match needs at least two players');analyses??=Array(COUNT).fill(fallback);
  const layout=version>=4?perimeterLayout(COUNT):COUNT===3?{slots,forts}:gridSlots(COUNT),starts=layout.slots,baseSlots=layout.forts;
  rotation=((rotation%COUNT)+COUNT)%COUNT;
@@ -143,7 +150,7 @@ export function step(g,actions){
  }
  for(const id of order){const p=g.players[id];if(acts[id].type!=='shoot')continue;
   if(!p.alive){log(id,'Shot cancelled: player eliminated');continue;}
-  const hit=ray(g,id);g.effects.push({type:'shot',id,from:{x:p.x,y:p.y},...hit});
+  const hit=ray(g,id);g.effects.push({...hit,type:'shot',id,from:{x:p.x,y:p.y},direction:p.dir,...(hit.id===undefined?{}:{targetId:hit.id})});
   if(hit.kind==='brick'){g.map[hit.y][hit.x]='ground';p.bricks++;log(id,'Brick destroyed');}
   else if(hit.kind==='tank'){const target=g.players[hit.id];target.hp--;p.hits++;log(id,g.names[target.id]+' hit · '+target.hp+' / 3 armor left');if(target.hp===0)eliminate(target.id,'tank destroyed');}
   else if(hit.kind==='base'){const b=g.bases[hit.id];b.hp=0;g.effects.push({type:'explosion',x:b.x,y:b.y});log(id,hit.id===id?'Own HQ destroyed':g.names[hit.id]+' HQ destroyed');eliminate(hit.id,'base destroyed');}

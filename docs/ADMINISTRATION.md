@@ -23,7 +23,7 @@ Choose a run and match in the admin panel. The event log includes all recorded t
 
 ## Battle Code deployment
 
-Map version 4 places every HQ one cell inside an outer concrete boundary. Its back touches that boundary. A one-cell brick shield protects the other sides. The owner's tank spawns two cells inward, centered on its HQ and facing the interior. Connected deployment lanes let tanks navigate, and concrete screens prevent direct firing lanes between any starting tanks. Slot rotation moves both a player and their HQ together. Version 3 multiplayer replays without a map-version field retain their original layouts.
+Map version 5 places every HQ one cell inside an outer concrete boundary. Its back touches that boundary. A one-cell brick shield protects the other sides. Two complete cells around that U-shaped shield contain no additional brick or concrete; the outer boundary remains intact. Terrain is generated independently from the seed without mirroring. The owner's tank spawns two cells inward, centered on its HQ and facing the interior. Connected deployment lanes let tanks navigate, and concrete screens prevent direct firing lanes between any starting tanks. Slot rotation moves both a player and their HQ together. Version 3 multiplayer replays without a map-version field and explicit version 4 replays retain their original layouts.
 
 ## Complexity
 
@@ -39,3 +39,5 @@ fire speed = round(100000 / (100 + score)) / 1000
 Branches count `if`, ternaries, logical expressions (`&&`, `||`, `??`), non-default switch cases and catch clauses. Loops count `for`, `for…in`, `for…of`, `while` and `do…while`. Calls include function calls and constructor calls. Every function beyond the first adds a helper penalty. All source code contributes, including unused helpers. Comments, whitespace and identifier length do not directly affect the score.
 
 Lower complexity produces higher fire speed. Shots resolve in descending speed order. An eliminated tank's pending shot is cancelled; equal speed uses rotating initiative. The coefficient affects shot priority and does not grant extra actions. Each turn still permits one action.
+
+Playback speed is stored for one year in the `codegames_playback_speed` preference cookie and restored on load. Viewer buttons and speed selection use a 44 px height and at least 44 px width. Controls use even integer pixel sizes, square edges and no borders; only player cards retain a 3 px top accent. The seek rail is 2 px with an 18 px circular thumb.

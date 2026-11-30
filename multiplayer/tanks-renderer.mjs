@@ -78,8 +78,7 @@ function tank(c,p,g,phase,previous){
  const tur=c.createLinearGradient(-12,-10,12,10);tur.addColorStop(0,colors[p.id]);tur.addColorStop(.55,dark[p.id%dark.length]);tur.addColorStop(1,'#1e352b');box(c,-12,-11,24,23,7,tur,'#111f18');c.shadowBlur=0;c.shadowOffsetY=0;
  circle(c,1,1,6,'#16291f');circle(c,0,0,5,'#677c64');circle(c,0,0,3.7,dark[p.id%dark.length]);line(c,-3,0,3,0,'#afc397',1);
  box(c,-10,-7,3,9,1,'#e2edc077');box(c,7,3,3,4,.5,'#c4d7a488');line(c,6,7,12,11,'#16271f',1.2);
- // Player mark remains legible over decorative greenery.
- c.restore();c.fillStyle='#dfe7cf';c.font='bold 9px ui-monospace, monospace';c.textAlign='center';c.fillText(String(p.id+1),x,y-28);
+ c.restore();
  box(c,x-18,y+26,36,6,2,'#08110caa');for(let h=0;h<3;h++)box(c,x-16+h*11,y+28,9,2,1,h<p.hp?colors[p.id]:'#445148');
 }
 function particles(c,x,y,phase,kind,seed){
@@ -92,20 +91,28 @@ function particles(c,x,y,phase,kind,seed){
  }c.globalAlpha=1;
  if(kind==='explosion'){for(let k=0;k<6;k++){const sx=x+(noise(seed,k)-.5)*30,sy=y-t*20+(noise(k,seed)-.5)*25;circle(c,sx,sy,5+t*16,`rgba(50,56,43,${(1-t)*.5})`);}}
 }
+export function shotGeometry(shot){
+ const deltaX=shot.x-shot.from.x,deltaY=shot.y-shot.from.y;
+ // Historical effects can contain a target ID in `id`. Never use it to aim.
+ const direction=Number.isInteger(shot.direction)?shot.direction:Math.abs(deltaX)>Math.abs(deltaY)?(deltaX>0?1:3):(deltaY>0?2:0);
+ const [dx,dy]=VECTORS[direction],solid=shot.kind==='steel'||shot.kind==='brick';
+ const sx=shot.from.x*CELL+24+dx*24,sy=shot.from.y*CELL+24+dy*24;
+ const ex=dx?shot.x*CELL+24-(solid?dx*CELL/2:0):sx,ey=dy?shot.y*CELL+24-(solid?dy*CELL/2:0):sy;
+ return {dx,dy,sx,sy,ex,ey};
+}
 export function drawBattle(c,g,{phase=1,previous=null,focus=null}={}){
  const SIZE=g.map.length;
- const n=SIZE*CELL,view=cameraView(g,focus,{phase});c.save();c.setTransform(c.canvas.width/view.width,0,0,c.canvas.height/view.height,-view.x*c.canvas.width/view.width,-view.y*c.canvas.height/view.height);c.clearRect(0,0,n,n);c.drawImage(terrain(g),0,0,n,n);
+ const shots=g.effects.filter(e=>e.type==='shot'),motionEnd=shots.length&&(g.effects.some(e=>e.type==='move')||g.players.some(p=>p.lastAction==='turn'))?0.3:0;
+ const motionPhase=motionEnd?Math.min(1,phase/motionEnd):phase;
+ const n=SIZE*CELL,view=cameraView(g,focus,{phase:motionPhase});c.save();c.setTransform(c.canvas.width/view.width,0,0,c.canvas.height/view.height,-view.x*c.canvas.width/view.width,-view.y*c.canvas.height/view.height);c.clearRect(0,0,n,n);c.drawImage(terrain(g),0,0,n,n);
  for(const b of g.bases)if(b.hp&&b.active)headquarters(c,b);
- for(const p of g.players)tank(c,p,g,phase,previous);
- const shots=g.effects.filter(e=>e.type==='shot');
+ for(const p of g.players)tank(c,p,g,motionPhase,previous);
  for(let i=0;i<shots.length;i++){
-  const start=shots.length>1?i/(shots.length-1)*.45:0,e=shots[i],t=Math.max(0,Math.min(1,(phase-start)/(1-start))),[dx,dy]=VECTORS[g.players[e.id].dir];
-  const sx=e.from.x*CELL+24+dx*23,sy=e.from.y*CELL+24+dy*23;
-  // Stop the visual shell at the near face of solid cover, never inside or beyond it.
-  const solid=e.kind==='steel'||e.kind==='brick',ex=e.x*CELL+24-(solid?dx*CELL*.5:0),ey=e.y*CELL+24-(solid?dy*CELL*.5:0);
+  const start=motionEnd+(shots.length>1?i/(shots.length-1)*.45*(1-motionEnd):0),e=shots[i],t=Math.max(0,Math.min(1,(phase-start)/(1-start)));
+  const {dx,dy,sx,sy,ex,ey}=shotGeometry(e);
   if(t>0&&t<.65){const travel=Math.min(1,t/.6),x=sx+(ex-sx)*travel,y=sy+(ey-sy)*travel;
    line(c,sx,sy,x,y,'#ffce6b22',3);line(c,x-dx*14,y-dy*14,x,y,'#fce6a0',2.5);circle(c,x,y,2,'#fff8dc');
-   if(t<.2){c.save();c.translate(sx,sy);c.rotate(Math.atan2(dy,dx));c.fillStyle='#ffdf84';c.beginPath();c.moveTo(-5,-4);c.lineTo(13,0);c.lineTo(-5,4);c.fill();c.restore();}
+   if(t<.2){c.save();c.translate(sx,sy);c.rotate(Math.atan2(dy,dx));c.fillStyle='#ffdf84';c.beginPath();c.moveTo(0,-4);c.lineTo(14,0);c.lineTo(0,4);c.fill();c.restore();}
   }
   if(t>=.6)particles(c,ex,ey,(t-.6)/.4,e.kind,g.tick*7+i);
  }
