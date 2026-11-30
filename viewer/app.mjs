@@ -16,7 +16,7 @@ function update(){
  for(const id of ['play','previous','next','end','replay','speed'])$(id).disabled=!frames.length;
  $('previous').disabled=!cursor;$('next').disabled=done;$('end').disabled=done;$('play').textContent=playing?'Ⅱ':'▶';$('play').setAttribute('aria-label',playing?'Pause battle':'Play battle');
  if(!frame)return;
- $('players').replaceChildren(...frame.players.map((player,i)=>{const card=document.createElement('div');card.className='player'+(player.alive===false||player.hp===0?' out':'');card.style.setProperty('--player',kind==='fight'?['#73f6d1','#ff9b67'][i]:color(i));const name=document.createElement('strong');name.textContent=frame.names[i];const status=document.createElement('span');status.textContent=player.alive===false||player.hp===0?'Eliminated':player.body?player.body.length+' cells':player.hp!==undefined?player.hp+' HP':player.alive?'In play':'Eliminated';card.append(name,status);return card;}));
+ $('players').replaceChildren(...frame.players.map((player,i)=>{const card=document.createElement('div');card.className='player'+(player.alive===false||player.hp===0?' out':'');card.style.setProperty('--player',kind==='fight'?['#73f6d1','#ff9b67'][i]:color(i));const name=document.createElement('strong');name.textContent=frame.names[i];const status=document.createElement('span');status.textContent=player.alive===false||player.hp===0?'Eliminated':player.body?player.body.length+' cells':player.hp!==undefined?player.hp+' HP':player.alive?'In play':'Eliminated';card.append(name,status);if(done&&frame.done&&frame.winner===i){card.classList.add('winner');const fireworks=document.createElement('div');fireworks.className='fireworks';fireworks.setAttribute('aria-hidden','true');for(let burst=0;burst<3;burst++)fireworks.append(document.createElement('span'));card.append(fireworks);}return card;}));
  $('overlay').hidden=!done;$('overlayReplay').hidden=!done;
  $('message').textContent=frame.done?(frame.winner===null?'Draw':frame.names[frame.winner]+' wins'):'Battle finished';
 }
@@ -29,7 +29,7 @@ function draw(now){
   if(playing&&now-start>=pace()){if(cursor<frames.length-1)cursor++;else playing=false;start=now;update();}
   const frame=frames[cursor],dimension=kind==='fight'?1200:kind==='capture'?Math.min(1600,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,2)/2)*2):Math.min(2048,frame.map.length*48),height=kind==='fight'?700:dimension;
   if(canvas.width!==dimension||canvas.height!==height){canvas.width=dimension;canvas.height=height;canvas.style.aspectRatio=dimension+'/'+height;}
-  ctx.setTransform(1,0,0,1,0,0);const phase=playing&&!matchMedia('(prefers-reduced-motion: reduce)').matches?Math.min(1,(now-start)/Math.min(550,pace())):1,options={width:dimension,height,phase,previous:frames[cursor-1],idleTime:now/1000};
+  ctx.setTransform(1,0,0,1,0,0);const phase=playing&&!matchMedia('(prefers-reduced-motion: reduce)').matches?Math.min(1,(now-start)/Math.min(550,pace())):1,options={width:dimension,height,phase,showMuzzleFlash:!playing,previous:frames[cursor-1],idleTime:now/1000};
   if(kind==='tanks')drawTanks(ctx,frame,options);else if(kind==='snake')drawSnake(ctx,frame,options);else if(kind==='fight')drawFight(ctx,frame,options);else drawDoom(ctx,frame,options);
  }
  requestAnimationFrame(draw);

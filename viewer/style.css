@@ -60,3 +60,12 @@ body[data-view=client][data-kind=fight] .viewer{max-width:min(1440px,calc((100dv
  body[data-view=client] .player{flex:1 0 128px;width:auto}
  body[data-view=client] .controls{margin-top:12px}
 }
+
+.player.winner{position:relative;isolation:isolate;overflow:hidden}
+.player.winner>strong,.player.winner>span{position:relative;z-index:1}
+.fireworks{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.fireworks span{position:absolute;left:24%;top:52%;width:4px;height:4px;opacity:0;box-shadow:0 -28px var(--player),20px -20px #ffe6a0,28px 0 #a8e5d4,20px 20px #fff,0 28px var(--player),-20px 20px #ffe6a0,-28px 0 #c4b6ff,-20px -20px #ffb48e;animation:card-fireworks 1800ms ease-out infinite}
+.fireworks span:nth-child(2){left:76%;top:36%;animation-delay:600ms}
+.fireworks span:nth-child(3){left:52%;top:72%;animation-delay:1200ms}
+@keyframes card-fireworks{0%{transform:translate(-50%,-50%) scale(0);opacity:0}12%{opacity:1}100%{transform:translate(-50%,-50%) scale(1.4);opacity:0}}
+@media(prefers-reduced-motion:reduce){.fireworks span{animation:none;opacity:.4;transform:scale(.8)}}

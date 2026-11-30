@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as tanks from './tanks-engine.mjs';
-import {shotGeometry} from './tanks-renderer.mjs';
+import {shotGeometry,drawBattle} from './tanks-renderer.mjs';
 import {create,record,readReplay,snapshot} from './engines.mjs';
 const wait={type:'wait'},names=['Max','Robin','Taylor'];
 for(let direction=0;direction<4;direction++)for(const kind of ['tank','base','brick','steel']){
@@ -43,3 +43,20 @@ for(const version of [3,4,5]){
  assert.equal(data.tankVersion,version);assert.deepEqual(readReplay(data).game.map,game.map);
 }
 console.log('PASS: four-direction shots into moving tanks, HQs, brick and concrete; stable shooter/target IDs, muzzle-aligned paths, legacy effect geometry, random asymmetric terrain, two-cell HQ shield clearance and v3/v4/v5 map replay compatibility');
+
+// Paused replay frames retain muzzle flashes; playback and waiting frames do not.
+const previousDocument=globalThis.document;
+function fakeContext(canvas={width:1008,height:1008}){
+ const state={canvas,flashes:0},gradient={addColorStop(){}};
+ return new Proxy(state,{get(target,key){if(key in target)return target[key];if(key==='createLinearGradient'||key==='createRadialGradient')return()=>gradient;if(key==='fill')return()=>{if(target.fillStyle==='#ffdf84')target.flashes++;};return()=>{};},set(target,key,value){target[key]=value;return true;}});
+}
+try{
+ globalThis.document={createElement(){const canvas={width:0,height:0},context=fakeContext(canvas);canvas.getContext=()=>context;return canvas;}};
+ const game=tanks.createGame(100,{names});tanks.step(game,[{type:'shoot'},wait,wait]);
+ assert.equal(game.effects.filter(e=>e.type==='shot').length,1);
+ for(const [phase,showMuzzleFlash,expected]of [[1,true,1],[1,false,0],[.1,false,1],[.8,false,0]]){
+  const context=fakeContext();drawBattle(context,game,{phase,showMuzzleFlash});assert.equal(context.flashes,expected);
+ }
+ tanks.step(game,[wait,wait,wait]);const context=fakeContext();drawBattle(context,game,{phase:1,showMuzzleFlash:true});assert.equal(context.flashes,0);
+}finally{if(previousDocument===undefined)delete globalThis.document;else globalThis.document=previousDocument;}
+console.log('PASS: paused shot frames keep a muzzle flash; animation uses a short flash; wait frames never retain it');

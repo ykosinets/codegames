@@ -43,3 +43,7 @@ Lower complexity produces higher fire speed. Shots resolve in descending speed o
 Playback speed is stored for one year in the `codegames_playback_speed` preference cookie and restored on load. Viewer buttons and speed selection use a 44 px height and at least 44 px width. Controls use even integer pixel sizes, square edges and no borders; only player cards retain a 3 px top accent. The seek rail is 2 px with an 18 px circular thumb.
 
 On desktop, the client player uses a left-hand participant column, with the arena on the right and playback controls directly beneath the arena. Narrow screens stack participant cards above the arena.
+
+Paused replay frames show a static muzzle flash for each shot that actually fired in that turn. Playback uses the short animated flash. Waiting frames and cancelled shots have no flash.
+
+The completed winner card shows an endlessly looping firework effect clipped within the card. Seeking to an earlier turn removes it. Reduced-motion preferences use a static celebration.
