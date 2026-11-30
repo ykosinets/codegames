@@ -4,6 +4,7 @@ import {drawDoom} from '../multiplayer/doom-renderer.mjs';
 import {drawFight} from '../fighting/renderer.mjs';
 import {color} from '../multiplayer/common.mjs';
 const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d');
+document.body.dataset.view=location.pathname==='/admin/watch.html'?'admin':'client';
 let frames=[],kind,cursor=0,playing=false,start=0,last=0;
 const pace=()=>650/Number($('speed').value);
 const speedCookie='codegames_playback_speed',allowedSpeeds=['0.5','1','2','4'];

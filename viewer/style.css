@@ -46,3 +46,17 @@ canvas{display:block;width:100%;aspect-ratio:1;object-fit:contain}
 @media(max-width:600px){body{padding:12px}.controls #replay{margin-left:auto}.admin form{grid-template-columns:1fr}.admin section{padding:16px}}
 
 @media(max-height:824px){body:not([data-kind=fight]) .viewer{max-width:min(1000px,calc(100dvh - 248px))}}
+
+body[data-view=client] .viewer{display:grid;grid-template-columns:192px minmax(0,1fr);column-gap:16px;row-gap:12px;max-width:min(1248px,calc(100dvh + 104px));align-items:start}
+body[data-view=client] .players{grid-column:1;grid-row:1 / span 2;display:flex;flex-direction:column;gap:8px;margin:0}
+body[data-view=client] .player{flex:none;width:100%}
+body[data-view=client] .screen{grid-column:2;grid-row:1}
+body[data-view=client] .controls{grid-column:2;grid-row:2;margin-top:0}
+body[data-view=client][data-kind=fight] .viewer{max-width:min(1440px,calc((100dvh - 104px)*12/7 + 208px))}
+@media(max-height:736px){body[data-view=client]:not([data-kind=fight]) .viewer{max-width:min(1248px,calc(100dvh + 52px))}}
+@media(max-width:760px){
+ body[data-view=client] .viewer{display:block;max-width:min(1000px,calc(100dvh - 248px))}
+ body[data-view=client] .players{flex-direction:row;flex-wrap:wrap;margin-bottom:12px}
+ body[data-view=client] .player{flex:1 0 128px;width:auto}
+ body[data-view=client] .controls{margin-top:12px}
+}
