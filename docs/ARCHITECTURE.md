@@ -27,3 +27,5 @@ Example opponents are a configurable bootstrap mode. They fill a roster only whe
 ## Operational boundaries
 
 A full CodeFight round robin grows quadratically with the participant count. Multiplayer observation sizes and replay memory grow with map and roster size. The service has a 50-minute deadline and bot containers have fixed resource limits. A run exceeding its operational budget remains unpublished. Set practical course cohort sizes using measured server capacity. The FPS report in `reports/` measures browser rendering on its documented hardware; it does not establish server throughput.
+
+Browser playground strategies run in dedicated workers served with a separate CSP: network connections, script imports and nested workers are blocked. The parent administration page retains its own API permissions. This prevents playground strategy code from calling authenticated admin APIs. Production strategies retain the per-player Docker boundary.

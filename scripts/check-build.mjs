@@ -16,3 +16,5 @@ console.log('Validated every standalone script and embedded arcade script');
 new Script(await readFile('dist/viewer/app.js','utf8'),{filename:'viewer/app.js'});
 const viewer=await readFile('dist/index.html','utf8');
 assert.ok(!viewer.includes('textarea')&&!viewer.includes('Build the roster'));
+
+for(const folder of ['multiplayer','fighting'])new Script(await readFile('dist/admin/worker-'+folder+'.js','utf8'));

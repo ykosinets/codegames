@@ -9,7 +9,8 @@ for(const folder of ['multiplayer','fighting']){
  const base=root+'/'+folder,workerFile=folder==='fighting'?'strategy-worker.mjs':'worker.mjs';
  const worker=await readFile(base+'/'+workerFile,'utf8');
  let code=await readFile(base+'/app.mjs','utf8');
- code='const workerURL=URL.createObjectURL(new Blob(['+JSON.stringify(worker)+'],{type:"text/javascript"}));\n'+code.replace("new Worker('./"+workerFile+"',{type:'module'})",'new Worker(workerURL)');
+ await writeFile(dist+'/admin/worker-'+folder+'.js',worker);
+ code='const workerURL="/admin/worker-'+folder+'.js";\n'+code.replace("new Worker('./"+workerFile+"',{type:'module'})",'new Worker(workerURL)');
  const result=await build({stdin:{contents:code,resolveDir:base,sourcefile:'app.mjs'},bundle:true,format:'iife',platform:'browser',target:'es2022',minify:true,write:false,legalComments:'inline'});
  const css=await readFile(base+'/style.css','utf8');
  let html=await readFile(base+'/index.html','utf8');
