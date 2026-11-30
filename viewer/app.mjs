@@ -1,4 +1,3 @@
-import {setupBattleNotifications} from './notifications.mjs';
 import {gameRules} from './rules.mjs';
 import {drawBattle as drawTanks} from '../multiplayer/tanks-renderer.mjs';
 import {drawBattle as drawSnake} from '../multiplayer/snake-renderer.mjs';
@@ -7,7 +6,7 @@ import {drawFight} from '../fighting/renderer.mjs';
 import {playerColor} from '../multiplayer/common.mjs';
 const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d');
 document.body.dataset.view=location.pathname==='/admin/watch.html'?'admin':'client';
-let frames=[],kind,cursor=0,playing=false,start=0,last=0;
+let frames=[],kind,cursor=0,playing=false,start=0,loadRequest=0,seriesId,selectedBattle;
 const pace=()=>650/Number($('speed').value);
 const speedCookie='codegames_playback_speed',allowedSpeeds=['0.5','1','2','4'];
 try{const saved=document.cookie.split(';').map(part=>part.trim()).find(part=>part.startsWith(speedCookie+'='))?.slice(speedCookie.length+1);if(allowedSpeeds.includes(saved))$('speed').value=saved;}catch{}
@@ -49,6 +48,21 @@ function draw(now){
  }
  requestAnimationFrame(draw);
 }
-async function load(){try{const replay=new URLSearchParams(location.search).get('replay'),endpoint=location.pathname==='/admin/watch.html'?'/admin/api/replay?replay='+encodeURIComponent(replay||''):'/viewer/api/latest',response=await fetch(endpoint,{cache:'no-store'}),data=await response.json();if(!response.ok)throw new Error(data.error||'Unable to load battle');frames=data.frames;kind=data.kind;document.body.dataset.kind=kind;update();if(frames.length){$('overlay').hidden=true;}else{$('message').textContent=data.message;setTimeout(load,60000);}}catch(error){$('message').textContent=error.message;}}
-if(document.body.dataset.view==='client')setupBattleNotifications({button:$('enableNotifications'),status:$('notificationsStatus')});else $('battleNotifications').hidden=true;
+async function load(selection){
+ const request=++loadRequest,isAdmin=document.body.dataset.view==='admin';
+ playing=false;start=performance.now();update();$('battleSelect').disabled=true;$('battleStatus').hidden=true;
+ try{
+  const replay=new URLSearchParams(location.search).get('replay');
+  const endpoint=isAdmin?'/admin/api/replay?replay='+encodeURIComponent(replay||''):'/viewer/api/latest'+(selection?'?'+new URLSearchParams(selection):'');
+  const response=await fetch(endpoint,{cache:'no-store'}),data=await response.json();if(request!==loadRequest)return;
+  if(response.status===409&&!isAdmin)return load();
+  if(!response.ok)throw new Error(data.error||'Unable to load battle');
+  frames=data.frames;kind=data.kind;cursor=0;seriesId=data.series?.id;selectedBattle=data.series?.selectedBattle;
+  $('battleSelect').replaceChildren(...(data.series?.battles||[]).map(battle=>{const option=document.createElement('option');option.value=battle.id;option.textContent=battle.label;return option;}));
+  $('battleSelect').value=selectedBattle??'';$('battleSelection').hidden=isAdmin||!data.series?.showSelector;
+  document.body.dataset.kind=kind;update();if(frames.length)$('overlay').hidden=true;else{$('overlay').hidden=false;$('message').textContent=data.message;setTimeout(()=>load(),60000);}
+ }catch(error){if(request!==loadRequest)return;$('battleSelect').value=selectedBattle??'';$('battleStatus').textContent=error.message;$('battleStatus').hidden=false;if(!frames.length){$('overlay').hidden=false;$('message').textContent=error.message;}}
+ finally{if(request===loadRequest)$('battleSelect').disabled=false;}
+}
+$('battleSelect').onchange=()=>load({series:seriesId,battle:$('battleSelect').value});
 update();load();requestAnimationFrame(draw);

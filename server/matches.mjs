@@ -42,7 +42,7 @@ export async function playMatch(kind,players,seed,options){
 }
 export async function playLeague(kind,players,seed,options,onMatch){
  const maximum=options.maxPlayersPerSession??players.length;
- if(kind!=='fight'&&players.length>maximum)return playGroupedTournament(kind,players,seed,options,onMatch);
+ if(kind!=='fight'&&maximum>0&&players.length>maximum)return playGroupedTournament(kind,players,seed,options,onMatch);
  const winsToWin=options.winsToWin??3;
  if(players.length<2)return {status:'skipped',reason:'At least two registered strategies are needed',players:players.map(({name})=>name)};
  if(kind==='fight'){

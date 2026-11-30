@@ -1,3 +1,4 @@
+import {latestSeries} from './public-series.mjs';
 import {createServer} from 'node:http';
 import {readFile,stat} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
@@ -28,19 +29,15 @@ export function createAdminServer(config,auth){
   const send=(status,value,type='application/json')=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':req.url.startsWith('/admin/worker-')?"default-src 'none'; script-src 'unsafe-eval'; connect-src 'none'; worker-src 'none'":(req.url.startsWith('/admin/arcade.html')||req.url.startsWith('/admin/demos/'))?"default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' about: blob:; object-src 'none'; base-uri 'self'":"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'"});res.end(type==='application/json'?JSON.stringify(value):value);};
   try{
    const url=new URL(req.url,'http://localhost');
-   if(url.pathname==='/viewer/api/schedule'&&req.method==='GET'){
-    const settings=await loadSettings(config),serverNow=Date.now(),interval=settings.intervalMinutes*60000;
-    return send(200,{serverNow,nextRunAt:(Math.floor(serverNow/interval)+1)*interval,activeGame:settings.activeGame,notificationLeadSeconds:settings.notificationLeadSeconds});
-   }
    if(url.pathname==='/viewer/api/latest'&&req.method==='GET'){
     if(url.searchParams.has('replay'))return send(403,{error:'Battle history is available in the admin panel'});
-    const list=await index();let file;
-    for(const run of list.runs){
-     const matches=Object.values(run.games||{}).flatMap(game=>game.matches||[]);
-     if(matches.length){file=matches.at(-1).replay;break;}
-    }
-    if(!file)return send(200,{frames:[],message:'The next battle will appear here after the scheduled run.'});
-    return send(200,playback(await replay(file)));
+    const series=latestSeries(await index());
+    if(!series)return send(url.searchParams.has('battle')?404:200,{frames:[],message:'The next battle will appear here after the scheduled run.'});
+    if(url.searchParams.has('series')&&url.searchParams.get('series')!==series.id)return send(409,{error:'A new series is available. Reload the battle list.'});
+    const selected=url.searchParams.get('battle')??String(series.battles.length-1);
+    if(!/^(0|[1-9]\d*)$/.test(selected)||!series.battles[Number(selected)]||url.searchParams.has('battle')&&!url.searchParams.has('series'))return send(400,{error:'Choose a battle from the latest series'});
+    const battle=series.battles[Number(selected)];
+    return send(200,{...playback(await replay(battle.file)),series:{id:series.id,selectedBattle:selected,showSelector:series.showSelector,battles:series.battles.map(({id,label})=>({id,label}))}});
    }
    if(!url.pathname.startsWith('/admin/')&&!url.pathname.startsWith('/runs/'))return send(404,{error:'Not found'});
    let authorized=false;

@@ -93,13 +93,14 @@ body[data-view=client][data-kind=fight] .viewer{max-width:min(1440px,calc((100dv
 .rules-dialog p{margin:16px 0;line-height:24px}
 .rules-dialog ul{margin:16px 0 0;padding-left:24px}
 .rules-dialog li{margin:12px 0;line-height:24px}
-.rules-dialog .rules-note{font-size:14px;line-height:20px;color:#bfcede;margin-bottom:0}
 
 .admin label.complexity-setting{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;min-height:44px;cursor:pointer}
 .admin .complexity-setting input{width:20px;height:20px;margin:0;accent-color:#7ce5d4;cursor:pointer}
 
-.battle-notifications{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
-.battle-notifications button{width:184px;flex:none}
-.battle-notifications p{flex:1;min-width:160px;margin:0;font-size:14px;line-height:20px;color:#bfcede}
-body[data-view=client] .battle-notifications{grid-column:2;grid-row:3;margin-top:0}
-@media(max-width:760px){body[data-view=client] .battle-notifications{margin-top:12px}}
+
+.battle-selection{display:flex;align-items:center;gap:12px;margin-top:12px;min-width:0}
+.battle-selection select{width:240px;max-width:100%;min-width:44px}
+.battle-status{margin:0;color:#f2b8a0;font-size:14px;line-height:20px}
+body[data-view=client] .battle-selection,body[data-view=client] .battle-status{grid-column:2}
+body[data-view=client] .battle-selection{grid-row:3;margin-top:0}
+@media(max-width:760px){body[data-view=client] .battle-selection{margin-top:12px}}

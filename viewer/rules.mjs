@@ -9,7 +9,7 @@ export function gameRules(kind,frame={}){
   'All players decide from the start-of-turn state. Movement resolves before shots, so entering a firing lane can cause a hit that same turn.',
   `A tank takes ${tanks.tankHp} hits to destroy. One hit on an exposed headquarters eliminates its owner. Destroy brick protection separately; your own headquarters can also be hit.`,
   'Shots travel straight and stop at the first target or obstacle. Brick breaks in one hit. Concrete blocks tanks and shells. Greenery is decorative.',
-  frame.considerComplexity===false?'Algorithm complexity is disabled for this battle. All tanks have equal fire-speed coefficients; shot priority rotates each turn.':'Simpler strategy code fires earlier. Conditions, loops, nesting and calls increase complexity; formatting leaves it unchanged. Equal scores rotate priority each turn.',
+  ...(frame.considerComplexity===false?[]:['Simpler strategy code fires earlier. Conditions, loops, nesting and calls increase complexity; formatting leaves it unchanged. Equal scores rotate priority each turn.']),
   'A tank eliminated before its shot loses that shot. Each player still gets only one action per turn.',
   `The map changes between matches. If several tanks survive after ${limit(tanks.turnLimit)} turns, the match is a draw. Repeating movement can reach this limit.`,
   'A strategy error, invalid action or decision timeout eliminates that player.'
