@@ -25,6 +25,12 @@ const pair=[{name:'alice',source:'function strategy(){return {type:"kick"}}'},{n
 let result=await playMatch('fight',pair,42,{bot:botOptions});assert.ok(result.game.done);assert.equal(importReplay(result.replay).game.winner,result.game.winner);
 result=await playMatch('fight',[{name:'alice',source:'function strategy(){while(true){}}'},pair[1]],42,{bot:botOptions});assert.equal(result.game.winner,1);assert.equal(importReplay(result.replay).game.winner,1);
 result=await playMatch('snake',pair.map(p=>({...p,source:'function strategy(){return {turn:"left",bomb:true}}'})),42,{bot:botOptions});assert.ok(result.game.done);assert.equal(readReplay(result.replay).game.reason,result.game.reason);
+for(const kind of ['capture','tanks']){
+ const participants=pair.map((player,i)=>({...player,source:i===0?'function strategy(state){if(state.tick>0)throw new Error("test failure");return {type:"wait"}}':'function strategy(){return {type:"wait"}}'}));
+ const played=await playMatch(kind,participants,42,{bot:botOptions});
+ assert.equal(played.game.tick,2);assert.equal(played.game.winner,1);
+ assert.equal(readReplay(played.replay).game.winner,1);
+}
 const tournament=await playLeague('fight',[...pair,{name:'charlie',source:pair[0].source}],42,{bot:botOptions},async index=>'replay-'+index);
 assert.equal(tournament.matches.length,3);assert.equal(tournament.standings.reduce((sum,p)=>sum+p.played,0),6);
 const temporary=await mkdtemp(join(tmpdir(),'codegames-test-'));

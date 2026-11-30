@@ -1,4 +1,4 @@
-import {create,games,assess,record,snapshot} from '../multiplayer/engines.mjs';
+import {create,games,assess,record,snapshot,validAction} from '../multiplayer/engines.mjs';
 import * as fight from '../fighting/engine.mjs';
 import {buildSchedule,resultFromDuel,standings} from '../fighting/tournament.mjs';
 import {BotClient} from './bot-client.mjs';
@@ -22,7 +22,7 @@ export async function playMatch(kind,players,seed,options){
    }));
    outcomes.forEach((result,i)=>{
     if(result.status==='rejected')failures[i]=result.reason.message;
-    else if(result.value&&!(isFight?fight.ACTIONS.includes(result.value.action?.type):engine.validAction(result.value.action)))failures[i]='Invalid action';
+    else if(result.value&&!(isFight?fight.ACTIONS.includes(result.value.action?.type):validAction(internalKind[kind],result.value.action)))failures[i]='Invalid action';
     if(failures[i])bots[i].close();
    });
    if(isFight&&failures.some(Boolean)){
