@@ -1,3 +1,4 @@
+import {runFingerprint,latestPublishedRun} from './change-detection.mjs';
 import {loadSettings,scheduledSlot} from './settings.mjs';
 import {readFile,mkdir,writeFile,rename,rm,readdir} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
@@ -20,7 +21,7 @@ export async function rebuildIndex(published){
  runs.sort((a,b)=>b.slot.localeCompare(a.slot));
  await atomicJSON(join(published,'index.json'),{version:1,updatedAt:new Date().toISOString(),runs});
 }
-export async function run(config,{slot,fetch=true}={}){
+export async function run(config,{slot,fetch=true,force=false}={}){
  const settings=await loadSettings(config);
  slot??=scheduledSlot(settings.intervalMinutes);
  if(!/^\d{8}T\d{4}Z$/.test(slot))throw new Error('Invalid run slot');
@@ -28,6 +29,11 @@ export async function run(config,{slot,fetch=true}={}){
  await mkdir(runs,{recursive:true});
  const target=join(runs,slot);
  try{await readFile(join(target,'manifest.json'));await rebuildIndex(published);return {status:'already-published',slot};}catch(error){if(error.code!=='ENOENT')throw error;}
+ const checkPath=join(state,'schedule-check.json');
+ if(!force){
+  try{const checked=JSON.parse(await readFile(checkPath,'utf8'));if(checked.slot===slot&&checked.status==='no-changes')return {...checked,cached:true};}
+  catch(error){if(error.code!=='ENOENT')throw error;}
+ }
  const repo=join(state,'strategies.git');await mkdir(repo,{recursive:true});
  try{execFileSync('git',['--git-dir',repo,'rev-parse','--is-bare-repository'],{stdio:'pipe'});}catch{execFileSync('git',['init','--bare',repo],{stdio:'pipe'});}
  if(fetch){
@@ -37,8 +43,17 @@ export async function run(config,{slot,fetch=true}={}){
  }
  const commit=execFileSync('git',['--git-dir',repo,'rev-parse','FETCH_HEAD'],{encoding:'utf8'}).trim();
  const rosters=loadStrategies(repo,commit,{demoFallback:config.demoFallback});
+ const engineRelease=process.env.CODEGAMES_ENGINE_RELEASE||null;
+ const inputFingerprint=runFingerprint(config,settings,rosters[settings.activeGame],engineRelease);
+ if(!force){
+  const previous=await latestPublishedRun(runs);
+  if(previous?.inputFingerprint===inputFingerprint){
+   const checked={status:'no-changes',slot,commit,previousSlot:previous.slot,inputFingerprint,checkedAt:new Date().toISOString()};
+   await rebuildIndex(published);await atomicJSON(checkPath,checked);return checked;
+  }
+ }
  const stage=join(runs,'.'+slot+'-'+randomBytes(6).toString('hex'));await mkdir(stage);
- const manifest={version:1,slot,commit,engineRelease:process.env.CODEGAMES_ENGINE_RELEASE||null,repository:config.repository,startedAt:new Date().toISOString(),seed:randomBytes(4).readUInt32LE(),demoFallback:!!config.demoFallback,settings,games:{}};
+ const manifest={version:1,slot,commit,engineRelease,inputFingerprint,forced:!!force,repository:config.repository,startedAt:new Date().toISOString(),seed:randomBytes(4).readUInt32LE(),demoFallback:!!config.demoFallback,settings,games:{}};
  try{
   for(const game of [settings.activeGame]){
    if(!rosters[game])throw new Error('Unknown game '+game);
@@ -58,7 +73,8 @@ export async function run(config,{slot,fetch=true}={}){
 async function main(){
  const config=JSON.parse(await readFile(process.env.CODEGAMES_CONFIG||'/etc/codegames/config.json','utf8'));
  const argument=process.argv.find(value=>value.startsWith('--slot='));
- const result=await run(config,{...(argument?{slot:argument.slice(7)}:{})});
- console.log(JSON.stringify({slot:result.slot,status:result.status||'published',finishedAt:result.finishedAt}));
+ const force=process.argv.includes('--force');
+ const result=await run(config,{force,...(argument?{slot:argument.slice(7)}:force?{slot:scheduledSlot(1)}:{})});
+ console.log(JSON.stringify({slot:result.slot,status:result.status||'published',commit:result.commit,previousSlot:result.previousSlot,cached:result.cached,finishedAt:result.finishedAt}));
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(error=>{console.error(error.stack);process.exitCode=1;});

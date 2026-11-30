@@ -49,3 +49,7 @@ Paused replay frames show a static muzzle flash for each shot that actually fire
 The completed winner card shows an endlessly looping firework effect clipped within the card. Seeking to an earlier turn removes it. Reduced-motion preferences use a static celebration.
 
 The admin history toolbar keeps Run and Battle selectors aligned with Refresh at the right. Save settings is a compact, right-aligned button. Open replay and Decision inspector controls are removed from the admin page.
+
+Scheduled intervals first check for active-strategy, roster, configuration or installed-engine changes. Identical inputs skip the game and keep the previous replay visible. Documentation-only and inactive-game commits do not trigger a new battle. Unchanged checks are reused until the next interval. The first check after introducing this feature establishes a baseline by running once. Operators can use `--force` for a manual rerun in an unused slot.
+
+The replay player has a 44 px note-icon button beside Speed. It opens the current game’s rules in a modal dialog and pauses playback. The close button, Escape key or backdrop dismisses the dialog and restores focus to the rules button.
