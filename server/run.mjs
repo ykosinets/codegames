@@ -1,3 +1,4 @@
+import {loadSettings,scheduledSlot} from './settings.mjs';
 import {readFile,mkdir,writeFile,rename,rm,readdir} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
@@ -14,13 +15,15 @@ export async function rebuildIndex(published){
  for(const entry of entries){
   if(!entry.isDirectory()||!/^\d{8}T\d{4}Z$/.test(entry.name))continue;
   const manifest=JSON.parse(await readFile(join(folder,entry.name,'manifest.json'),'utf8'));
-  runs.push({slot:manifest.slot,startedAt:manifest.startedAt,finishedAt:manifest.finishedAt,commit:manifest.commit,games:manifest.games});
+  runs.push({slot:manifest.slot,startedAt:manifest.startedAt,finishedAt:manifest.finishedAt,commit:manifest.commit,settings:manifest.settings,games:manifest.games});
  }
  runs.sort((a,b)=>b.slot.localeCompare(a.slot));
  await atomicJSON(join(published,'index.json'),{version:1,updatedAt:new Date().toISOString(),runs});
 }
-export async function run(config,{slot=new Date().toISOString().slice(0,13).replaceAll('-','')+'00Z',fetch=true}={}){
- if(!/^\d{8}T\d{4}Z$/.test(slot))throw new Error('Invalid hourly slot');
+export async function run(config,{slot,fetch=true}={}){
+ const settings=await loadSettings(config);
+ slot??=scheduledSlot(settings.intervalMinutes);
+ if(!/^\d{8}T\d{4}Z$/.test(slot))throw new Error('Invalid run slot');
  const state=resolve(config.stateDirectory),published=join(state,'published'),runs=join(published,'runs');
  await mkdir(runs,{recursive:true});
  const target=join(runs,slot);
@@ -35,12 +38,12 @@ export async function run(config,{slot=new Date().toISOString().slice(0,13).repl
  const commit=execFileSync('git',['--git-dir',repo,'rev-parse','FETCH_HEAD'],{encoding:'utf8'}).trim();
  const rosters=loadStrategies(repo,commit,{demoFallback:config.demoFallback});
  const stage=join(runs,'.'+slot+'-'+randomBytes(6).toString('hex'));await mkdir(stage);
- const manifest={version:1,slot,commit,engineRelease:process.env.CODEGAMES_ENGINE_RELEASE||null,repository:config.repository,startedAt:new Date().toISOString(),seed:randomBytes(4).readUInt32LE(),demoFallback:!!config.demoFallback,games:{}};
+ const manifest={version:1,slot,commit,engineRelease:process.env.CODEGAMES_ENGINE_RELEASE||null,repository:config.repository,startedAt:new Date().toISOString(),seed:randomBytes(4).readUInt32LE(),demoFallback:!!config.demoFallback,settings,games:{}};
  try{
-  for(const game of config.games){
+  for(const game of [settings.activeGame]){
    if(!rosters[game])throw new Error('Unknown game '+game);
    await mkdir(join(stage,game));
-   manifest.games[game]=await playLeague(game,rosters[game],manifest.seed,{bot:config.bot},async(index,played)=>{
+   manifest.games[game]=await playLeague(game,rosters[game],manifest.seed,{bot:config.bot,...settings},async(index,played)=>{
     const file=game+'/match-'+String(index+1).padStart(4,'0')+'.json';
     await writeFile(join(stage,file),JSON.stringify(played.replay));return '/runs/'+slot+'/'+file;
    });

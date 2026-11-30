@@ -14,3 +14,7 @@ ddev_version_constraint: ">=1.24.0"
 hooks:
   post-start:
     - exec: npm ci --ignore-scripts && npm rebuild esbuild && npm run build
+web_extra_daemons:
+  - name: codegames-admin
+    command: node scripts/local-admin.mjs
+    directory: /var/www/html

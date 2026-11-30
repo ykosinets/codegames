@@ -1,0 +1,34 @@
+import {drawBattle as drawTanks} from '../multiplayer/tanks-renderer.mjs';
+import {drawBattle as drawSnake} from '../multiplayer/snake-renderer.mjs';
+import {drawDoom} from '../multiplayer/doom-renderer.mjs';
+import {drawFight} from '../fighting/renderer.mjs';
+import {color} from '../multiplayer/common.mjs';
+const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d');
+let frames=[],kind,cursor=0,playing=false,start=0,last=0;
+const pace=()=>650/Number($('speed').value);
+function update(){
+ const frame=frames[cursor],done=cursor===frames.length-1&&!playing;
+ $('seek').max=Math.max(0,frames.length-1);$('seek').value=cursor;$('position').textContent=cursor+' / '+Math.max(0,frames.length-1);
+ for(const id of ['play','previous','next','end','replay','speed'])$(id).disabled=!frames.length;
+ $('previous').disabled=!cursor;$('next').disabled=done;$('end').disabled=done;$('play').textContent=playing?'Ⅱ':'▶';$('play').setAttribute('aria-label',playing?'Pause battle':'Play battle');
+ if(!frame)return;
+ $('players').replaceChildren(...frame.players.map((player,i)=>{const card=document.createElement('div');card.className='player'+(player.alive===false||player.hp===0?' out':'');card.style.setProperty('--player',kind==='fight'?['#73f6d1','#ff9b67'][i]:color(i));const name=document.createElement('strong');name.textContent=frame.names[i];const status=document.createElement('span');status.textContent=player.alive===false||player.hp===0?'Eliminated':player.body?player.body.length+' cells':player.hp!==undefined?player.hp+' HP':player.alive?'In play':'Eliminated';card.append(name,status);return card;}));
+ $('overlay').hidden=!done;$('overlayReplay').hidden=!done;
+ $('message').textContent=frame.done?(frame.winner===null?'Draw':frame.names[frame.winner]+' wins'):'Battle finished';
+}
+function seek(value){playing=false;cursor=Math.max(0,Math.min(frames.length-1,value));start=performance.now();update();}
+function replay(){if(!frames.length)return;cursor=0;playing=true;start=performance.now();update();}
+$('play').onclick=()=>{if(cursor===frames.length-1)return replay();playing=!playing;start=performance.now();update();};
+$('previous').onclick=()=>seek(cursor-1);$('next').onclick=()=>seek(cursor+1);$('end').onclick=()=>seek(frames.length-1);$('seek').oninput=()=>seek(+$('seek').value);$('replay').onclick=$('overlayReplay').onclick=replay;$('speed').onchange=()=>start=performance.now();
+function draw(now){
+ if(frames.length&&!document.hidden){
+  if(playing&&now-start>=pace()){if(cursor<frames.length-1)cursor++;else playing=false;start=now;update();}
+  const frame=frames[cursor],dimension=kind==='fight'?1200:kind==='capture'?Math.min(1600,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,2))):Math.min(2048,frame.map.length*48),height=kind==='fight'?700:dimension;
+  if(canvas.width!==dimension||canvas.height!==height){canvas.width=dimension;canvas.height=height;canvas.style.aspectRatio=dimension+'/'+height;}
+  ctx.setTransform(1,0,0,1,0,0);const phase=playing&&!matchMedia('(prefers-reduced-motion: reduce)').matches?Math.min(1,(now-start)/Math.min(550,pace())):1,options={width:dimension,height,phase,previous:frames[cursor-1],idleTime:now/1000};
+  if(kind==='tanks')drawTanks(ctx,frame,options);else if(kind==='snake')drawSnake(ctx,frame,options);else if(kind==='fight')drawFight(ctx,frame,options);else drawDoom(ctx,frame,options);
+ }
+ requestAnimationFrame(draw);
+}
+async function load(){try{const replay=new URLSearchParams(location.search).get('replay'),response=await fetch('/viewer/api/latest'+(replay?'?replay='+encodeURIComponent(replay):''),{cache:'no-store'}),data=await response.json();if(!response.ok)throw new Error(data.error||'Unable to load battle');frames=data.frames;kind=data.kind;document.body.dataset.kind=kind;update();if(frames.length){$('overlay').hidden=true;}else{$('message').textContent=data.message;setTimeout(load,60000);}}catch(error){$('message').textContent=error.message;}}
+update();load();requestAnimationFrame(draw);

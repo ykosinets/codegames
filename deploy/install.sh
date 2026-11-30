@@ -40,6 +40,14 @@ cp -R "$source_dir/dist/." "$web_root/"
 chown -R root:root "$web_root"
 find "$web_root" -type d -exec chmod 755 {} +
 find "$web_root" -type f -exec chmod 644 {} +
+if [[ ! -f /etc/codegames/admin-auth.json ]]; then
+ /opt/codegames/bin/node "$source_dir/scripts/admin-init.mjs" /etc/codegames "${ADMIN_ORIGIN:?Set ADMIN_ORIGIN to the HTTPS site origin}"
+fi
+chown root:codegames /etc/codegames/admin-auth.json
+chmod 640 /etc/codegames/admin-auth.json
+install -m 644 "$source_dir/deploy/systemd/codegames-admin.service" /etc/systemd/system/codegames-admin.service
 systemctl daemon-reload
+systemctl enable --now codegames-admin.service
+systemctl restart codegames-admin.service
 systemctl enable --now codegames.timer
 printf 'Installed release %s. Configure the Nginx template before starting a manual run.\n' "$release"

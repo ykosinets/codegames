@@ -52,14 +52,18 @@ router_https_port: "8443"
 Run `ddev start`, `ddev test` and `ddev build`. Installation copies the resulting static build and archives the current Git commit as an immutable engine release.
 
 ```sh
-sudo WEB_ROOT=/var/www/codegames ./deploy/install.sh
+sudo ADMIN_ORIGIN=https://codegames.example.org WEB_ROOT=/var/www/codegames ./deploy/install.sh
 sudo DOMAIN=codegames.example.org WEB_ROOT=/var/www/codegames ./deploy/configure-nginx.sh
 sudo systemctl start codegames.service
 ```
 
 The Nginx script reuses an existing certificate or obtains a webroot certificate when one is absent. For a new domain it creates a non-interactive Let's Encrypt account without a contact email; operators can add an ACME contact email using Certbot. It installs an automatic-renewal reload hook. Existing vhost configuration is backed up under `/var/backups/codegames/` before replacement.
 
-The timer is enabled by the installer and runs at every hour boundary with one-second accuracy. `Persistent=true` schedules one catch-up after downtime. Run IDs are UTC hour slots. A manual launch during an active run is rejected by `flock`. A completed slot is skipped on retry. The service deadline is 50 minutes. It uses the source code already installed in `/opt/codegames/current` and fetches strategy blobs from `main` at the start of every run.
+The timer checks scheduling every minute with one-second accuracy. The runner derives a UTC slot from the configured interval (default 60 minutes) and skips a completed slot. `Persistent=true` checks the latest slot after downtime. No historical backlog is replayed. `flock` serializes execution and the service has a 50-minute deadline. Engine code comes from `/opt/codegames/current`; accepted strategy blobs are fetched from `main` for each new slot.
+
+The installer starts `codegames-admin.service` on loopback port 4190. Nginx must proxy the paths from the shipped template. Admin credentials are initialized once, with the first password in root-only `/etc/codegames/initial-admin-access.txt`. Deliver this file privately, then remove the plaintext copy after the recipient has stored it. The hash file remains root:codegames 0640. Use HTTPS. Update its `origin` when transferring to a new domain. To rotate credentials, stop the admin service, securely archive/remove both credential files, rerun `scripts/admin-init.mjs /etc/codegames https://new-origin`, restore hash-file ownership/mode, then restart the service.
+
+DDEV starts a local admin service too. Its independently generated access details live in ignored `.local-admin/initial-admin-access.txt`. The local state is `state/`; the production scheduler and Docker isolation are separate from local UI development.
 
 ## Configuration
 
@@ -68,34 +72,14 @@ Copy and edit `deploy/config.example.json` at `/etc/codegames/config.json`.
 - `repository` and `branch` identify the accepted strategy registry.
 - `stateDirectory` stores run state and published data. The default matches the Nginx template.
 - `demoFallback` adds named example opponents until a game has two entrants. It is enabled for the initial staging setup. Set it to `false` for participant-only runs.
-- `games` selects the mechanics to run. Snake variants share a recorded `snake` match.
+- `league` supplies initial defaults for the selected game, interval, session limit and series wins. Once saved in the admin panel, `/var/lib/codegames/settings.json` takes precedence. The legacy `games` array is ignored. Snake variants share `snake` rules.
 - `bot.startupMs` and `bot.decisionMs` control startup and IPC deadlines. VM computation is additionally limited to 100 ms.
 
 The service account must own the state directory. Configuration, engine files and the launcher must remain root-owned. Review source changes before installing a release. The runtime image contains the executable used by both the launcher and the trusted host process; pin and test a new digest when upgrading Node.
 
-## Scheduling alternatives
+## Scheduling
 
-Change the systemd schedule with an override and then reload the daemon.
-
-```ini
-# sudo systemctl edit codegames.timer
-[Timer]
-OnCalendar=
-OnCalendar=*-*-* *:00:00
-```
-
-```sh
-sudo systemctl daemon-reload
-sudo systemctl restart codegames.timer
-```
-
-For conventional cron, disable the timer and create `/etc/cron.d/codegames` with this line. Install only one scheduler.
-
-```cron
-0 * * * * codegames cd /opt/codegames/current && CODEGAMES_CONFIG=/etc/codegames/config.json /usr/bin/flock -n /var/lib/codegames/runner.lock /opt/codegames/bin/node server/run.mjs >> /var/lib/codegames/cron.log 2>&1
-```
-
-Systemd's service timeout does not apply to a plain cron command. Add `timeout 50m` before `flock` when choosing cron, and monitor its exit status. The shipped setup uses systemd.
+Use the admin panel to change the interval. Keep the shipped timer checking every minute. For conventional cron, disable the systemd timer and check every minute with the same runner and `flock`, wrapped in `timeout 50m`; install only one scheduler. The runner's interval-slot check controls the actual frequency. Short intervals cannot overlap a running service, and long runs skip elapsed slots. Interval changes may select a new current slot on the next check; the active run retains its frozen settings.
 
 ## Operations
 
@@ -105,12 +89,13 @@ sudo systemctl status codegames.service
 sudo journalctl -u codegames.service -n 100 --no-pager
 sudo systemctl start codegames.service
 sudo nginx -t
-curl -I https://codegames.example.org/league/
-curl https://codegames.example.org/runs/index.json
+curl -I https://codegames.example.org/
+curl -I https://codegames.example.org/admin/
+sudo systemctl status codegames-admin.service
 sudo docker ps --filter name=codegames-bot-
 ```
 
-A successful service exit publishes a complete run or reports an already-published slot. The league page shows the commit, UTC slot, standings and links to every recorded match. Failed runs keep earlier published results intact and produce a nonzero service exit. A bot's strategy failure is recorded as a forfeit and does not fail the whole run.
+A successful service exit publishes a complete run or reports an already-published slot. The authenticated admin panel shows the commit, UTC slot, standings and every recorded match. The public homepage shows battle playback. Failed runs keep earlier published results intact and produce a nonzero service exit. A bot's strategy failure is recorded as a forfeit and does not fail the whole run.
 
 Inspect the latest index timestamp and the journal after any failed service. Check Docker availability, DNS, disk capacity and strategy errors. Start the service again after correcting an infrastructure failure. Hidden `.slot-*` folders in the published `runs` directory can remain after forced termination; remove abandoned staging folders only after verifying the service is stopped. Published runs are retained until an operator explicitly archives or deletes them.
 
@@ -139,3 +124,5 @@ Protect `main` with required `engines-and-build` and `strategy-ownership` checks
 The ownership workflow uses `pull_request_target`, checks out the base commit and fetches proposed files through the read-only API. It never checks out or executes proposed strategy code. If GitHub's organization or account event policy blocks this event, explicitly allow this read-only workflow before accepting participant PRs. Keep CODEOWNER review enabled. Configure the fork workflow approval policy according to the course's enrollment model.
 
 Official references are [DDEV configuration](https://docs.ddev.com/en/stable/users/configuration/config/), [Docker run constraints](https://docs.docker.com/reference/cli/docker/container/run/), [systemd timers](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html) and [GitHub pull_request_target security](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target).
+
+See [Administration](ADMINISTRATION.md) for access boundaries, settings, tournament rules and code complexity. Back up `/var/lib/codegames/settings.json` and `/etc/codegames/admin-auth.json` along with the other configuration.

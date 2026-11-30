@@ -2,7 +2,7 @@ import {build} from 'esbuild';
 import {readFile,writeFile,mkdir,rm,copyFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 const root=resolve(import.meta.dirname,'..'),dist=resolve(root,'dist');
-await rm(dist,{recursive:true,force:true});await mkdir(dist+'/demos',{recursive:true});
+await rm(dist,{recursive:true,force:true});await mkdir(dist+'/admin/demos',{recursive:true});
 const profiles=[['doom','Capture Arena','codegames-demo.html','classic'],['tanks','Battle Code','battle-code-demo.html','classic'],['snake','Snake Bomb','snake-bomb-demo.html','classic'],['snake','Snake Circuit','snake-circuit-demo.html','future'],['snake','Watercolor Tails','watercolor-tails-demo.html','watercolor']];
 const pages={};
 for(const folder of ['multiplayer','fighting']){
@@ -23,11 +23,14 @@ for(const folder of ['multiplayer','fighting']){
 }
 const embedded={};
 for(const [key,page]of Object.entries(pages)){
- await writeFile(dist+'/demos/'+page.filename,page.html.replace('href="./"','href="/"'));
+ await writeFile(dist+'/admin/demos/'+page.filename,page.html.replace('href="./"','href="/"'));
  embedded[key]={title:page.title,html:page.html.replace('href="./"','href="/"').replace('</head>','<style>body>header,#helpButton{display:none!important}</style></head>')};
 }
 const data=JSON.stringify(embedded).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');
-await writeFile(dist+'/index.html',(await readFile(root+'/hub/template.html','utf8')).replace('__GAME_DATA__',()=>data));
+await writeFile(dist+'/admin/arcade.html',(await readFile(root+'/hub/template.html','utf8')).replace('__GAME_DATA__',()=>data));
 await mkdir(dist+'/league',{recursive:true});
-await copyFile(root+'/league/index.html',dist+'/league/index.html');
+await writeFile(dist+'/league/index.html','<!doctype html><meta http-equiv="refresh" content="0;url=/"><a href="/">Battle viewer</a>');
+await mkdir(dist+'/viewer',{recursive:true});
+for(const file of ['index.html','style.css'])await copyFile(root+'/viewer/'+file,dist+(file==='index.html'?'/index.html':'/viewer/'+file));
+await build({entryPoints:[root+'/viewer/app.mjs'],bundle:true,format:'iife',platform:'browser',target:'es2022',minify:true,outfile:dist+'/viewer/app.js'});
 console.log('Built arcade, 6 standalone demos and league viewer');

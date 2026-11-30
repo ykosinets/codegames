@@ -1,5 +1,5 @@
 [Unit]
-Description=CodeGames hourly strategy league
+Description=CodeGames scheduled strategy league
 After=network-online.target docker.service
 Wants=network-online.target
 Requires=docker.service

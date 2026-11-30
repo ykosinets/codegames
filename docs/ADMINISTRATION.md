@@ -1,0 +1,41 @@
+# League administration
+
+The public homepage contains only battle playback, participant cards, previous/next turn controls, a seek slider, last-turn control, replay buttons on and below the player, and playback speed. The default preview is the final recorded match in the latest run. Historical matches can be opened by an administrator using their replay links.
+
+`/admin/` requires administrator credentials. `/admin/arcade.html` contains all six editable demos. `/admin/demos/` and `/runs/` are authenticated, including direct links. The public data API strips strategy sources, decisions, events and code analyses from frames. Public playback never executes strategies.
+
+## Settings
+
+| Setting | Default | Behavior |
+| --- | --- | --- |
+| Active game | Battle Code | Exactly one game consumes its repository strategies in each run |
+| Run every | 60 minutes | UTC interval boundaries, checked every minute |
+| Maximum players per session | 8 | Larger multiplayer rosters enter a group elimination tournament |
+| Wins required per series | 3 | A group winner must reach this many match victories |
+
+Settings are frozen into each run manifest. Saved changes apply to the next slot. A series uses a new seed for every match and rotates starting slots. Each group has a safety limit of `max(20, group size × required wins × 2)` matches. Draws do not count as wins. Reaching the safety limit without a winner ends the competition without an overall champion.
+
+Groups are assigned using a reproducible seeded shuffle and balanced sizes. A one-player group receives a bye. One group winner advances to the next round until a final winner remains. The session limit controls concurrent participants; the total registered roster remains unrestricted. CodeFight always schedules every pair once in two-player fights and awards one point per victory, with shared first place on tied points. Its existing format ignores the multiplayer session and series settings.
+
+## Logs
+
+Choose a run and match in the admin panel. The event log includes all recorded turns without the old recent-events truncation. The decision inspector exposes each player's observed state, submitted action, persistent memory and outcome by turn. A zero-turn strategy forfeit exposes the recorded error. Server/process errors remain in `journalctl -u codegames.service` and `journalctl -u codegames-admin.service` for the operator.
+
+## Battle Code deployment
+
+Map version 4 places every HQ one cell inside an outer concrete boundary. Its back touches that boundary. A one-cell brick shield protects the other sides. The owner's tank spawns two cells inward, centered on its HQ and facing the interior. Connected deployment lanes let tanks navigate, and concrete screens prevent direct firing lanes between any starting tanks. Slot rotation moves both a player and their HQ together. Version 3 multiplayer replays without a map-version field retain their original layouts.
+
+## Complexity
+
+Shared analysis parses the entire JavaScript source with Acorn. It is a static AST metric, not execution time.
+
+```text
+score = round(0.12 × nodes + 4 × branches + 10 × loops
+        + 3 × max(0, maximum nesting − 1)
+        + calls + 2 × max(0, functions − 1), 2 decimals)
+fire speed = round(100000 / (100 + score)) / 1000
+```
+
+Branches count `if`, ternaries, logical expressions (`&&`, `||`, `??`), non-default switch cases and catch clauses. Loops count `for`, `for…in`, `for…of`, `while` and `do…while`. Calls include function calls and constructor calls. Every function beyond the first adds a helper penalty. All source code contributes, including unused helpers. Comments, whitespace and identifier length do not directly affect the score.
+
+Lower complexity produces higher fire speed. Shots resolve in descending speed order. An eliminated tank's pending shot is cancelled; equal speed uses rotating initiative. The coefficient affects shot priority and does not grant extra actions. Each turn still permits one action.
