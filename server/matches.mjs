@@ -8,7 +8,8 @@ export async function playMatch(kind,players,seed,options){
  const sources=players.map(p=>p.source),names=players.map(p=>p.name),isFight=kind==='fight';
  const engine=isFight?fight:games[internalKind[kind]].engine;
  const rated=sources.map(source=>{try{return assess(source);}catch{return null;}});
- const game=isFight?fight.createGame(seed,{names,analyses:rated}):create(internalKind[kind],seed,names,sources,options.rotation||0);
+ const considerComplexity=options.considerComplexity??true;
+ const game=isFight?fight.createGame(seed,{names,analyses:rated,considerComplexity}):create(internalKind[kind],seed,names,sources,options.rotation||0,undefined,undefined,undefined,considerComplexity);
  const frames=[isFight?fight.snapshot(game):snapshot(game)];
  const bots=players.map(()=>new BotClient(options.bot));
  let failures=[];

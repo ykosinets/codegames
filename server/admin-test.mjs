@@ -8,6 +8,13 @@ import {DEFAULT_SETTINGS,validateSettings,balancedGroups,scheduledSlot} from './
 import {playLeague} from './matches.mjs';
 import {create,record,snapshot,games,readReplay} from '../multiplayer/engines.mjs';
 assert.equal(DEFAULT_SETTINGS.activeGame,'tanks');
+assert.equal(validateSettings({}).notificationLeadSeconds,30);
+for(const value of [0,-1,1.5,'30',null,3600])assert.throws(()=>validateSettings({notificationLeadSeconds:value}));
+assert.equal(validateSettings({intervalMinutes:1,notificationLeadSeconds:59}).notificationLeadSeconds,59);
+assert.throws(()=>validateSettings({intervalMinutes:1,notificationLeadSeconds:60}));
+assert.equal(validateSettings({}).considerComplexity,true);
+assert.equal(validateSettings({considerComplexity:false}).considerComplexity,false);
+for(const value of [null,0,1,'false'])assert.throws(()=>validateSettings({considerComplexity:value}));
 for(const invalid of [{activeGame:'invalid'},{intervalMinutes:0},{maxPlayersPerSession:1},{winsToWin:0},{unknown:true}])assert.throws(()=>validateSettings(invalid));
 for(let n=2;n<50;n++)for(let cap=2;cap<12;cap++){const players=Array.from({length:n},(_,i)=>i),groups=balancedGroups(players,cap);assert.deepEqual(groups.flat(),players);assert.ok(groups.every(g=>g.length<=cap));assert.ok(Math.max(...groups.map(g=>g.length))-Math.min(...groups.map(g=>g.length))<=1);}
 assert.equal(scheduledSlot(60,Date.parse('2026-11-30T12:59:59Z')),'20261130T1200Z');
@@ -21,13 +28,23 @@ const server=createAdminServer({stateDirectory:directory},auth);await new Promis
 const base='http://127.0.0.1:'+server.address().port,headers={Authorization:'Basic '+Buffer.from('admin:'+password).toString('base64')};
 try{
  assert.equal((await fetch(base+'/admin/')).status,401);
+ const beforeSchedule=Date.now(),schedule=await(await fetch(base+'/viewer/api/schedule')).json();
+ assert.deepEqual(Object.keys(schedule).sort(),['activeGame','nextRunAt','notificationLeadSeconds','serverNow']);
+ assert.ok(schedule.serverNow>=beforeSchedule&&schedule.serverNow<=Date.now());
+ assert.equal(schedule.nextRunAt,(Math.floor(schedule.serverNow/3600000)+1)*3600000);
+ assert.equal(schedule.notificationLeadSeconds,30);
+ assert.equal(schedule.activeGame,'tanks');
  const status=await (await fetch(base+'/admin/api/status',{headers})).json();assert.deepEqual(status.settings,DEFAULT_SETTINGS);
- const settings={...DEFAULT_SETTINGS,winsToWin:2},payload={settings,revision:status.revision};
+ const settings={...DEFAULT_SETTINGS,winsToWin:2,considerComplexity:false,intervalMinutes:15,notificationLeadSeconds:45},payload={settings,revision:status.revision};
  assert.equal((await fetch(base+'/admin/api/settings',{method:'POST',headers,body:JSON.stringify(payload)})).status,403);
  const saveHeaders={...headers,Origin:auth.origin,'X-CSRF-Token':status.csrf};
  assert.equal((await fetch(base+'/admin/api/settings',{method:'POST',headers:saveHeaders,body:JSON.stringify(payload)})).status,200);
  assert.equal((await fetch(base+'/admin/api/settings',{method:'POST',headers:saveHeaders,body:JSON.stringify(payload)})).status,409);
  assert.equal(JSON.parse(await readFile(join(directory,'settings.json'))).winsToWin,2);
+ assert.equal((await (await fetch(base+'/admin/api/status',{headers})).json()).settings.considerComplexity,false);
+ const updatedSchedule=await(await fetch(base+'/viewer/api/schedule')).json();
+ assert.equal(updatedSchedule.notificationLeadSeconds,45);
+ assert.equal(updatedSchedule.nextRunAt,(Math.floor(updatedSchedule.serverNow/900000)+1)*900000);
  assert.equal((await fetch(base+'/admin/api/log?replay='+encodeURIComponent('/etc/passwd'),{headers})).status,400);
  assert.equal((await fetch(base+'/runs/index.json')).status,401);
  const folder=join(directory,'published/runs/20261130T1600Z/tanks');await mkdir(folder,{recursive:true});

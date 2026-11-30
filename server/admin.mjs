@@ -28,6 +28,10 @@ export function createAdminServer(config,auth){
   const send=(status,value,type='application/json')=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':req.url.startsWith('/admin/worker-')?"default-src 'none'; script-src 'unsafe-eval'; connect-src 'none'; worker-src 'none'":(req.url.startsWith('/admin/arcade.html')||req.url.startsWith('/admin/demos/'))?"default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' about: blob:; object-src 'none'; base-uri 'self'":"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'"});res.end(type==='application/json'?JSON.stringify(value):value);};
   try{
    const url=new URL(req.url,'http://localhost');
+   if(url.pathname==='/viewer/api/schedule'&&req.method==='GET'){
+    const settings=await loadSettings(config),serverNow=Date.now(),interval=settings.intervalMinutes*60000;
+    return send(200,{serverNow,nextRunAt:(Math.floor(serverNow/interval)+1)*interval,activeGame:settings.activeGame,notificationLeadSeconds:settings.notificationLeadSeconds});
+   }
    if(url.pathname==='/viewer/api/latest'&&req.method==='GET'){
     if(url.searchParams.has('replay'))return send(403,{error:'Battle history is available in the admin panel'});
     const list=await index();let file;
