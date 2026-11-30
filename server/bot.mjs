@@ -11,7 +11,7 @@ for await(const line of input){
   if(message.type==='init'){
    if(typeof message.source!=='string'||Buffer.byteLength(message.source)>60000)throw new Error('Invalid source');
    context=vm.createContext(Object.create(null),{codeGeneration:{strings:false,wasm:false},microtaskMode:'afterEvaluate'});
-   const bootstrap=`'use strict';let memory={};let seed=${message.seed>>>0};Math.random=()=>{seed+=0x6D2B79F5;let t=Math.imul(seed^seed>>>15,1|seed);t^=t+Math.imul(t^t>>>7,61|t);return ((t^t>>>14)>>>0)/4294967296;};\n${message.source}\n;if(typeof strategy!=='function')throw new Error('Define function strategy(state)');`;
+   const bootstrap=`'use strict';let memory={};let seed=${message.seed>>>0};Math.random=()=>{seed+=0x6D2B79F5;let t=Math.imul(seed^seed>>>15,1|seed);t^=t+Math.imul(t^t>>>7,61|t);return ((t^t>>>14)>>>0)/4294967296;};\nlet strategy=(function(){\n${message.source}\n;return typeof strategy==='function'?strategy:null;})();\n;if(typeof strategy!=='function')throw new Error('Define function strategy(state)');`;
    vm.runInContext(bootstrap,context,{timeout:100});respond({ok:true});
   }else if(message.type==='tick'&&context){
    // JSON is the only value crossing into the context. No host objects are exposed.
