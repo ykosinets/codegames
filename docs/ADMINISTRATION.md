@@ -1,6 +1,6 @@
 # League administration
 
-The public homepage contains only battle playback, participant cards, previous/next turn controls, a seek slider, last-turn control, replay buttons on and below the player, and playback speed. The public preview is the final recorded match in the newest run containing battles. A later skipped run leaves that last battle available. Public replay query parameters cannot select a historical match. Administrators can choose any run and battle and open its player at `/admin/watch.html?replay=…`; its page and data endpoint both require authentication.
+The public homepage contains only battle playback, participant cards, previous/next turn controls, a seek slider, last-turn control, replay buttons on and below the player, and playback speed. The public preview opens the final recorded match in the newest run containing battles. A selector below the player allows choosing any battle from that same series or championship. A later skipped run leaves that last battle available. Public battle IDs are checked against the newest series on every request. Previous series remain administrator-only. Administrators can choose any run and battle and open its player at `/admin/watch.html?replay=…`; its page and data endpoint both require authentication.
 
 `/admin/` requires administrator credentials. `/admin/arcade.html` contains all six editable demos. `/admin/demos/` and `/runs/` are authenticated, including direct links. The public data API strips strategy sources, decisions, events and code analyses from frames. Public playback never executes strategies.
 
@@ -10,9 +10,8 @@ The public homepage contains only battle playback, participant cards, previous/n
 | --- | --- | --- |
 | Active game | Battle Code | Exactly one game consumes its repository strategies in each run |
 | Run every | 60 minutes | UTC interval boundaries, checked every minute |
-| Maximum players per session | 8 | Larger multiplayer rosters enter a group elimination tournament |
+| Maximum players per session | 8 | Larger multiplayer rosters enter a group elimination tournament; 0 means unlimited |
 | Wins required per series | 3 | A group winner must reach this many match victories |
-| Notify before battle | 30 seconds | Browser reminder before the next UTC schedule boundary; must be shorter than the run interval |
 | Consider algorithm complexity | Enabled | Battle Code shot priority and CodeFight critical-hit chance depend on code complexity |
 
 Settings are frozen into each run manifest. Saved changes apply to the next slot. A series uses a new seed for every match and rotates starting slots. Each group has a safety limit of `max(20, group size × required wins × 2)` matches. Draws do not count as wins. Reaching the safety limit without a winner ends the competition without an overall champion.
@@ -58,10 +57,10 @@ Scheduled intervals first check for active-strategy, roster, configuration or in
 
 The replay player has a 44 px note-icon button beside Speed. It opens the current game’s rules in a modal dialog and pauses playback. The close button, Escape key or backdrop dismisses the dialog and restores focus to the rules button.
 
-## Battle reminders
+## Latest-series battle selection
 
-Public viewers can click **Enable notifications** to request the browser's permission. Existing grants are reused and denied permissions are not repeatedly requested. The admin **Notify before battle (seconds)** setting defaults to 30 and is refreshed by viewers every 15 seconds. The public `/viewer/api/schedule` endpoint exposes only server time, the next UTC boundary, the active game and the lead time. Client clocks are corrected against the server clock. Each slot is reminded once across reloads and, when browser Web Locks are available, across tabs. Failed or stale schedule requests do not generate guessed reminders.
+The Battle selector lists **Battle 1**, **Battle 2**, etc. for a multi-win series. Championships list every recorded battle, including all groups and the final, as **Round 1 · Battle 1**, etc. A one-win series with no championship hides the selector, including when the session limit is 0 (unlimited). The selector uses the settings and format frozen in the published series, so later admin changes do not relabel an existing competition. CodeFight tournaments with more than two entrants expose every duel, with round labels.
 
-These are desktop page notifications, not background Web Push: keep a viewer tab open. Closed tabs, sleeping devices and suspended browser tabs cannot guarantee delivery at the exact second. HTTPS is required outside localhost. Browsers without the Notification API show an explanatory status. Mobile browsers may not support the desktop notification constructor. Permission is requested only after the viewer clicks the button. Changing the lead time affects future reminders without changing an already delivered reminder.
+The public API returns only sanitized frames and battle labels from the newest run containing matches. A stale selection returns HTTP 409 and the player reloads the latest list. Arbitrary replay paths and older series are unavailable publicly. Admin history remains complete.
 
-A reminder announces a **scheduled battle check**, not a guaranteed new match: the runner still skips unchanged inputs. The timer checks once per minute and server workload may delay actual execution. Manual forced runs have no advance reminder.
+Notifications and their settings have been removed. Old settings files containing the retired notification lead field remain readable; the next admin save drops that field. No GitHub sign-in is included. The rules footer note is removed and battles with complexity weighting disabled omit the complexity paragraph.

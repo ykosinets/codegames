@@ -17,7 +17,6 @@
     "intervalMinutes": 60,
     "maxPlayersPerSession": 8,
     "winsToWin": 3,
-    "considerComplexity": true,
-    "notificationLeadSeconds": 30
+    "considerComplexity": true
   }
 }
