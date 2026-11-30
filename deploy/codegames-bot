@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ $# != 0 ]]; then exit 64; fi
+image=$(cat /etc/codegames/runtime-image.txt)
+name="codegames-bot-$(cat /proc/sys/kernel/random/uuid)"
+cleanup() { /usr/bin/docker rm -f "$name" >/dev/null 2>&1 || true; }
+trap cleanup EXIT
+trap 'exit 143' TERM INT
+/usr/bin/timeout --signal=TERM --kill-after=5s 600s /usr/bin/docker run --rm --init -i \
+ --name "$name" --network none --read-only --cap-drop ALL \
+ --security-opt no-new-privileges --user 65534:65534 --pids-limit 32 \
+ --memory 128m --memory-swap 128m --cpus 0.5 --ulimit nofile=128:128 \
+ --tmpfs /tmp:rw,noexec,nosuid,size=8m --log-driver none --stop-timeout 1 \
+ --mount type=bind,src=/opt/codegames/current/server/bot.mjs,dst=/bot.mjs,readonly \
+ "$image" node --v8-pool-size=2 --max-old-space-size=64 /bot.mjs <&0 &
+child=$!
+wait "$child"

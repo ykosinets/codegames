@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+## Description: Run engine, replay, tournament and server regression tests
+## Usage: test
+## ExecRaw: true
+npm test

@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the CodeGames league every hour
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+AccuracySec=1s
+Unit=codegames.service
+
+[Install]
+WantedBy=timers.target

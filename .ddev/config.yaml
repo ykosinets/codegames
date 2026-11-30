@@ -1,0 +1,16 @@
+name: codegames
+type: php
+docroot: dist
+php_version: "8.3"
+webserver_type: nginx-fpm
+router_http_port: "80"
+router_https_port: "443"
+xdebug_enabled: false
+omit_containers: [db, ddev-ssh-agent]
+use_dns_when_possible: true
+timezone: Europe/Kyiv
+nodejs_version: "24"
+ddev_version_constraint: ">=1.24.0"
+hooks:
+  post-start:
+    - exec: npm ci --ignore-scripts && npm rebuild esbuild && npm run build

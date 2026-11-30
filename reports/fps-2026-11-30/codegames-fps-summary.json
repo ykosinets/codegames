@@ -1,0 +1,62 @@
+[
+  {
+    "game": "Capture Arena",
+    "baseline": 120.1712440227324,
+    "players": 129,
+    "fps": 106,
+    "drop": 11.792541666666667,
+    "previous": 128,
+    "previous_fps": 115.50000000000001,
+    "runs": 3
+  },
+  {
+    "game": "CodeFight",
+    "baseline": 120.006000300015,
+    "players": 22,
+    "fps": 107.5268817204301,
+    "drop": 10.39874551971327,
+    "previous": 21,
+    "previous_fps": 113.2583825073761,
+    "runs": 3
+  },
+  {
+    "game": "Battle Code",
+    "baseline": 119.98800119988002,
+    "players": 10,
+    "fps": 101.75000000000001,
+    "drop": 15.19985416666666,
+    "previous": 9,
+    "previous_fps": 112.49156313276504,
+    "runs": 3
+  },
+  {
+    "game": "Snake Bomb",
+    "baseline": 119.75598779938997,
+    "players": 9,
+    "fps": 105.71936768795251,
+    "drop": 11.72101735317903,
+    "previous": 8,
+    "previous_fps": 109.45698290362263,
+    "runs": 3
+  },
+  {
+    "game": "Snake Circuit",
+    "baseline": 119.86901309869015,
+    "players": 3,
+    "fps": 88.49557522123894,
+    "drop": 26.173101009533582,
+    "previous": 2,
+    "previous_fps": 119.86901309869015,
+    "runs": 3
+  },
+  {
+    "game": "Watercolor Tails",
+    "baseline": 120,
+    "players": 50,
+    "fps": 101.06541869959176,
+    "drop": 15.778817750340203,
+    "previous": 49,
+    "previous_fps": 108.5,
+    "runs": 3
+  }
+]

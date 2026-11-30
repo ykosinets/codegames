@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+## Description: Build the arcade and league viewer
+## Usage: build
+## ExecRaw: true
+npm run build

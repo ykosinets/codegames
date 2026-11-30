@@ -1,0 +1,5 @@
+#!/bin/sh
+domain=$(cat /etc/codegames/domain)
+if [ "$RENEWED_LINEAGE" = "/etc/letsencrypt/live/$domain" ]; then
+ nginx -t && systemctl reload nginx
+fi
