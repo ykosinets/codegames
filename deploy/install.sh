@@ -15,6 +15,7 @@ release_dir="/opt/codegames/releases/$release"
 if [[ ! -d $release_dir ]]; then
  install -d -m 755 "$release_dir"
  git -C "$source_dir" archive HEAD | tar -x -C "$release_dir"
+ cp -R "$source_dir/dist" "$release_dir/dist"
  chown -R root:root "$release_dir"
 fi
 ln -sfn "$release_dir" /opt/codegames/current
