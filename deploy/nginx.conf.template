@@ -27,11 +27,13 @@ server {
         proxy_read_timeout 120s;
         client_max_body_size 2m;
     }
-    location /demos/ { return 302 /admin$request_uri; }
+    location /demos/ { return 404; }
     location = /league/ { return 302 /; }
     location = / { try_files /index.html =404; }
-    location = /index.html { try_files $uri =404; }
+    location = /index.html { return 301 /; }
     location = /viewer/app.js { try_files $uri =404; }
+    location = /instructions.html { try_files $uri =404; }
+    location = /viewer/site.css { try_files $uri =404; }
     location = /viewer/style.css { try_files $uri =404; }
     location / { return 404; }
 }

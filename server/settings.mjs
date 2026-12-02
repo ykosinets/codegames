@@ -1,7 +1,7 @@
 import {readFile,writeFile,rename,mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {randomBytes} from 'node:crypto';
-export const DEFAULT_SETTINGS={activeGame:'tanks',intervalMinutes:60,maxPlayersPerSession:8,winsToWin:3,considerComplexity:true};
+export const DEFAULT_SETTINGS={activeGame:'tanks',intervalMinutes:30,maxPlayersPerSession:0,winsToWin:10,considerComplexity:false};
 export function validateSettings(value){
  if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(key=>!Object.hasOwn(DEFAULT_SETTINGS,key)))throw new Error('Unknown setting');
  const settings={...DEFAULT_SETTINGS,...value};

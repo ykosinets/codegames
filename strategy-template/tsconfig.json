@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "strict": true, "target": "ES2022", "module": "ESNext",
+    "moduleResolution": "Node", "lib": ["ES2022"], "types": [], "noEmit": true
+  },
+  "include": ["strategy.ts", "battle-code.d.ts"]
+}

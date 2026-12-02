@@ -1,8 +1,10 @@
 # Deployment and handover
 
+This document retains the original Linux provisioning procedure. For the current three-round event, use [runtime changes](LIVE_EVENT.md) and [local installation](LOCAL_SETUP.md). The active scheduler is **codegames-event.service**, alongside **codegames-admin.service**; keep **codegames.timer disabled**. Current strategies come from root `strategy.ts` on each fork's `main`, not merged files in this server repository. Compiler assets must be included in the deployment.
+
 ## Inventory
 
-The staging URL is https://codegames.ykosinets.duckdns.org. The public source repository is https://github.com/ykosinets/codegames. Local development uses DDEV and the `codegames` project name. The webroot contains a static build, and the hourly process is a host systemd service using separate per-player Docker containers.
+The staging URL is https://codegames.ykosinets.duckdns.org. The public source repository is https://github.com/ykosinets/codegames. Local development uses DDEV and the `codegames` project name. The webroot contains a static build, and the event worker is a persistent host systemd service using separate per-player Docker containers.
 
 | Item | Default location |
 | --- | --- |
@@ -16,7 +18,7 @@ The staging URL is https://codegames.ykosinets.duckdns.org. The public source re
 | Published run index | `/var/lib/codegames/published/index.json` |
 | Static webroot | `/var/www/codegames` |
 | Nginx vhost | `/etc/nginx/sites-available/codegames` |
-| Scheduler | `codegames.timer` and `codegames.service` |
+| Scheduler | `codegames-event.service` (legacy timer disabled) |
 | Restricted bot launcher | `/usr/local/sbin/codegames-bot` |
 | Launcher permission | `/etc/sudoers.d/codegames-bot` |
 | Nginx logs | `/var/log/nginx/codegames-{access,error}.log` |

@@ -58,11 +58,17 @@ function headquarters(c,b){
  c.fillStyle=color;c.beginPath();c.moveTo(0,-12);c.lineTo(5,-7);c.lineTo(14,-10);c.lineTo(9,2);c.lineTo(3,5);c.lineTo(3,11);c.lineTo(-3,11);c.lineTo(-3,5);c.lineTo(-9,2);c.lineTo(-14,-10);c.lineTo(-5,-7);c.closePath();c.fill();
  circle(c,0,-4,2,'#f8d67d');for(const a of [-19,19])for(const b of [-19,19])circle(c,a,b,1,'#acb6a2');c.restore();
 }
-function tank(c,p,g,phase,previous){
+// Position and rotation depend only on the turn phase, never on other tanks firing.
+export function tankPose(p,g,phase,previous){
  const effect=g.effects.find(e=>e.type==='move'&&e.id===p.id),smooth=phase*phase*(3-2*phase);
  const x=(effect?effect.from.x+(p.x-effect.from.x)*smooth:p.x)*CELL+24,y=(effect?effect.from.y+(p.y-effect.from.y)*smooth:p.y)*CELL+24;
+ let rotation=p.dir*Math.PI/2;
+ if(previous&&p.lastAction==='turn'){const start=previous.players[p.id].dir;let d=(p.dir-start+4)%4;if(d>2)d-=4;rotation=(start+d*smooth)*Math.PI/2;}
+ return {x,y,rotation};
+}
+function tank(c,p,g,phase,previous){
+ const {x,y,rotation}=tankPose(p,g,phase,previous),effect=g.effects.find(e=>e.type==='move'&&e.id===p.id);
  if(!p.alive){c.save();c.translate(x,y);c.rotate(p.dir*Math.PI/2);box(c,-19,-19,38,38,7,'#151b16');box(c,-12,-15,25,30,4,'#3d4034','#5c5641');box(c,-8,-6,17,15,3,'#292d23');line(c,0,-7,3,-22,'#3e4136',6);for(let i=0;i<5;i++)circle(c,-12+noise(p.id,i)*24,-12+noise(i,p.id)*24,3,'#171b14');c.restore();return;}
- let rotation=p.dir*Math.PI/2;if(previous&&p.lastAction==='turn'){const start=previous.players[p.id].dir;let d=(p.dir-start+4)%4;if(d>2)d-=4;rotation=(start+d*smooth)*Math.PI/2;}
  c.save();c.translate(x,y);c.rotate(rotation);
  c.shadowColor='#000a';c.shadowBlur=7;c.shadowOffsetY=4;box(c,-21,-20,42,42,6,'#0c1410');c.shadowBlur=0;c.shadowOffsetY=0;
  for(const side of [-1,1]){const tx=side<0?-21:12;box(c,tx,-21,9,43,3,'#161d1a','#56615a');
@@ -102,13 +108,12 @@ export function shotGeometry(shot){
 }
 export function drawBattle(c,g,{phase=1,previous=null,focus=null,showMuzzleFlash=false,hideMuzzleFlash=false}={}){
  const SIZE=g.map.length;
- const shots=g.effects.filter(e=>e.type==='shot'),motionEnd=shots.length&&(g.effects.some(e=>e.type==='move')||g.players.some(p=>p.lastAction==='turn'))?0.3:0;
- const motionPhase=motionEnd?Math.min(1,phase/motionEnd):phase;
- const n=SIZE*CELL,view=cameraView(g,focus,{phase:motionPhase});c.save();c.setTransform(c.canvas.width/view.width,0,0,c.canvas.height/view.height,-view.x*c.canvas.width/view.width,-view.y*c.canvas.height/view.height);c.clearRect(0,0,n,n);c.drawImage(terrain(g),0,0,n,n);
+ const shots=g.effects.filter(e=>e.type==='shot');
+ const n=SIZE*CELL,view=cameraView(g,focus,{phase});c.save();c.setTransform(c.canvas.width/view.width,0,0,c.canvas.height/view.height,-view.x*c.canvas.width/view.width,-view.y*c.canvas.height/view.height);c.clearRect(0,0,n,n);c.drawImage(terrain(g),0,0,n,n);
  for(const b of g.bases)if(b.hp&&b.active)headquarters(c,b);
- for(const p of g.players)tank(c,p,g,motionPhase,previous);
+ for(const p of g.players)tank(c,p,g,phase,previous);
  for(let i=0;i<shots.length;i++){
-  const start=motionEnd+(shots.length>1?i/(shots.length-1)*.45*(1-motionEnd):0),e=shots[i],t=Math.max(0,Math.min(1,(phase-start)/(1-start)));
+  const start=shots.length>1?i/(shots.length-1)*.45:0,e=shots[i],t=Math.max(0,Math.min(1,(phase-start)/(1-start)));
   const {dx,dy,sx,sy,ex,ey}=shotGeometry(e);
   if(t>0&&t<.65){const travel=Math.min(1,t/.6),x=sx+(ex-sx)*travel,y=sy+(ey-sy)*travel;
    line(c,sx,sy,x,y,'#ffce6b22',3);line(c,x-dx*14,y-dy*14,x,y,'#fce6a0',2.5);circle(c,x,y,2,'#fff8dc');

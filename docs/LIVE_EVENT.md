@@ -1,26 +1,15 @@
-# Battle Code: GitHub teams
+# Battle Code runtime and handover
 
-- Viewer: `/event/projector.html` (public).
-- Practice and strategy API: `/event/` and `/event/instructions.html`.
-- Admin: `/admin/event.html` (existing credentials).
-- Starter: https://github.com/ykosinets/battle-code-strategy.
+See [local installation](LOCAL_SETUP.md) and [admin controls](ADMINISTRATION.md). The fixed three-round event supersedes the former recurring, first-to-wins scheduler.
 
-Teams fork the starter publicly, edit root `strategy.js` and push their best code to `main`. No registration, PR, merge or manual roster is needed. Each fork owner is the team name; the GitHub repository ID is its stable internal identity. Public forks are discovered every five minutes and again immediately before each session. Private repositories and detached copies are not discovered.
+Production has two services: `codegames-admin.service` (authenticated controls/public viewer API) and `codegames-event.service` (persistent scheduler and bot execution). Preserve admin `NoNewPrivileges=true`. Keep legacy `codegames.timer` disabled; the legacy CLI exits when event state version 3 or newer exists. The web service never executes student strategies.
 
-Sessions start at real clock :00 and :30, independently of browser activity, new commits or team readiness. The admin chooses only the number of battles per session (default five, 1–20) and random maps (default enabled). Settings apply to the next session. Every team participates together in every battle. One fetch per team freezes the code and commit for the whole session. Fetches are concurrent, not an atomic GitHub snapshot; avoid last-second pushes.
+Build with `ddev build`. The deployment artifact includes `dist/server/compile-strategy.cjs` and trusted TypeScript standard-library declarations. Keep these private compiler assets outside the Nginx public whitelist. No production npm install is needed. Also include tracked `strategy-template/battle-code.d.ts` in the source release. Publish the matching starter's TS files after the server supports TS and before teams fork; existing JS forks must migrate to root `strategy.ts`. The starter's `package-lock.json` supports local `npm ci`.
 
-Battles run consecutively. Actual player order, spawn positions and initiative IDs rotate between battles; five battles with five teams give each team every seat once. Random maps use a new seed for each battle. With random maps disabled, all battles use seed 42. The complexity coefficient is always disabled.
+Each round fetches public fork main refs into bare repositories. The server immediately checks/compiles each TS source in a separate child process (10 seconds, 128 MB V8 heap), using trusted compiler settings and API types. Runtime imports/reference directives are rejected. Fork config, package scripts and dependencies are not read/executed. The emitted JS goes through existing sandboxed bots: 60 KB source, 30 KB memory, 100 ms computation per decision. Production keeps the narrow Docker launcher with no network/files; local DDEV/native uses separate Node VM processes. Compilation does not execute student code.
 
-The viewer plays the battles in sequence, with normal replay controls and a selector containing only battle numbers. No event name, right column, autoplay setting or fullscreen control. When playback ends, the upper-right corner shows the countdown to the next fixed half-hour. Each left-hand team card has W/D/L counters with hover explanations. These count the latest session only: a win for the winner, a loss for eliminated teams and a draw for survivors at the 400-turn limit. Equal win totals tie.
+Private `/var/lib/codegames`: `settings.json`, `events/live.json`, `events/session-<uuid>.json`, `events/live/<uuid>/match-<id>.json` and bare fetched repositories. Preserve this directory when handing over. Reset creates a new event ID and drops public access to old results while keeping authenticated history. Partial rounds are never scored/published. Start/Pause/Resume/Reset and settings writes require Basic auth, Origin, CSRF token and current revision. A file lock coordinates admin and worker processes. Worker heartbeat is exposed in the public summary.
 
-Admin team cards contain the actual fork URL, last fetched source and commit. A missing/oversized file, invalid action, runtime error or computation timeout eliminates that team. A failed Git fetch also forfeits only that team, and its error appears on its admin card. If discovery fails or fewer than two forks exist, no session is published; the next half-hour remains scheduled. A restart discards unfinished results without disabling scheduling. Missed slots are not replayed as a backlog; the worker handles the most recent overdue slot once.
+Version 4 migration archives previous round metadata and returns to idle. Saved complexity is retained; old interval/cap/win-target settings are no longer event controls. Restart during a countdown keeps its deadline. Restart during computation pauses for explicit retry. A late deadline starts once when the worker is available; no backlog of separate sessions is generated.
 
-## Runtime
-
-`codegames-admin.service` keeps `NoNewPrivileges=true` and never runs strategy containers. Origin, CSRF and revision protect settings writes. Only two settings are accepted; manual roster, start, pause, timer and event-reset endpoints were removed.
-
-`codegames-event.service` is the existing separate worker. It checks deadlines every second, fetches public GitHub forks and launches the existing isolated Docker bots. Source limit 60 KB; memory 30 KB; computation 100 ms/decision. No bot network/files/imports. DDEV uses its separate `codegames-event` extra daemon and local VM bots.
-
-State is `/var/lib/codegames/events/live.json`. Completed session manifests are retained as `session-<uuid>.json`; replays are under `events/live/<uuid>/`. Only the latest session is available to public viewers; source code stays behind admin authentication. Legacy manual event files remain archived and are not loaded: invented demo names and paused timers do not migrate. Include this state directory with the existing server handover and backup policy.
-
-Checks: `systemctl is-active codegames-admin codegames-event`, `journalctl -u codegames-event`, authenticated `/admin/api/event` and public `/viewer/api/event`. A stale worker heartbeat is reported in administration. Nginx continues proxying `/event/`, `/admin/` and `/viewer/api/`. Existing hourly league settings/history are unchanged; this half-hour event scheduler is separate.
+Nginx publishes only root, `/instructions.html`, `/viewer/{app.js,style.css,site.css}` and proxies admin/viewer API/retired routes. Old projector/instruction URLs redirect; retired practice/demo/viewer pages return 404. Existing map/replay versions stay compatible. Check `journalctl -u codegames-event` and `/viewer/api/event` heartbeat after a server update.
