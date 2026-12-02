@@ -1,0 +1,25 @@
+[Unit]
+Description=Battle Code event countdown and isolated strategy runner
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+User=codegames
+Group=codegames
+WorkingDirectory=/opt/codegames/current
+Environment=CODEGAMES_CONFIG=/etc/codegames/config.json
+EnvironmentFile=/etc/codegames/runtime.env
+ExecStart=/opt/codegames/bin/node server/event-runner.mjs
+Restart=on-failure
+RestartSec=5
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/codegames
+UMask=0077
+KillMode=control-group
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

@@ -18,3 +18,7 @@ web_extra_daemons:
   - name: codegames-admin
     command: node scripts/local-admin.mjs
     directory: /var/www/html
+
+  - name: codegames-event
+    command: node server/event-runner.mjs
+    directory: /var/www/html

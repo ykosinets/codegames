@@ -1,3 +1,4 @@
+import {standingsTable} from '../event/projector.mjs';
 import {gameRules} from './rules.mjs';
 import {drawBattle as drawTanks} from '../multiplayer/tanks-renderer.mjs';
 import {drawBattle as drawSnake} from '../multiplayer/snake-renderer.mjs';
@@ -5,6 +6,8 @@ import {drawDoom} from '../multiplayer/doom-renderer.mjs';
 import {drawFight} from '../fighting/renderer.mjs';
 import {playerColor} from '../multiplayer/common.mjs';
 const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d');
+const eventView=location.pathname==='/event/projector.html';
+if(eventView)document.body.classList.add('projector');
 document.body.dataset.view=location.pathname==='/admin/watch.html'?'admin':'client';
 let frames=[],kind,cursor=0,playing=false,start=0,loadRequest=0,seriesId,selectedBattle,rulesSettings={};
 const pace=()=>650/Number($('speed').value);
@@ -15,7 +18,7 @@ function update(){
  const frame=frames[cursor],done=cursor===frames.length-1&&!playing;
  $('seek').max=Math.max(0,frames.length-1);$('seek').value=cursor;$('position').textContent=cursor+' / '+Math.max(0,frames.length-1);
  for(const id of ['play','previous','next','end','replay','speed'])$(id).disabled=!frames.length;
- $('previous').disabled=!cursor;$('next').disabled=done;$('end').disabled=done;$('play').textContent=playing?'Ⅱ':'▶';$('play').setAttribute('aria-label',playing?'Pause battle':'Play battle');
+ $('previous').disabled=!frames.length||!cursor;$('next').disabled=!frames.length||done;$('end').disabled=!frames.length||done;$('play').textContent=playing?'Ⅱ':'▶';$('play').setAttribute('aria-label',playing?'Pause battle':'Play battle');
  if(!frame)return;
  $('players').replaceChildren(...frame.players.map((player,i)=>{const card=document.createElement('div');card.className='player'+(player.alive===false||player.hp===0?' out':'');card.style.setProperty('--player',playerColor(kind,i));const name=document.createElement('strong');name.textContent=frame.names[i];const status=document.createElement('span');status.textContent=player.alive===false||player.hp===0?'Eliminated':player.body?player.body.length+' cells':player.hp!==undefined?player.hp+' HP':player.alive?'In play':'Eliminated';card.append(name,status);if(done&&frame.done&&frame.winner===i){card.classList.add('winner');const fireworks=document.createElement('div');fireworks.className='fireworks';fireworks.setAttribute('aria-hidden','true');for(let burst=0;burst<3;burst++)fireworks.append(document.createElement('span'));card.append(fireworks);}return card;}));
  $('overlay').hidden=!done;$('overlayReplay').hidden=!done;
@@ -49,6 +52,7 @@ function draw(now){
  requestAnimationFrame(draw);
 }
 async function load(selection){
+ if(eventView)return loadEvent(selection);
  const request=++loadRequest,isAdmin=document.body.dataset.view==='admin';
  playing=false;start=performance.now();update();$('battleSelect').disabled=true;$('battleStatus').hidden=true;
  try{
@@ -64,5 +68,29 @@ async function load(selection){
  }catch(error){if(request!==loadRequest)return;$('battleSelect').value=selectedBattle??'';$('battleStatus').textContent=error.message;$('battleStatus').hidden=false;if(!frames.length){$('overlay').hidden=false;$('message').textContent=error.message;}}
  finally{if(request===loadRequest)$('battleSelect').disabled=false;}
 }
-$('battleSelect').onchange=()=>load({series:seriesId,battle:$('battleSelect').value});
+$('battleSelect').onchange=()=>eventView?loadEvent({round:$('eventRound').value,battle:$('battleSelect').value}):load({series:seriesId,battle:$('battleSelect').value});
+let eventState,eventOffset=0,eventPolling=false;
+function eventStatus(){
+ if(!eventState)return;const remaining=Math.max(0,Math.ceil((eventState.nextRoundAt-Date.now()-eventOffset)/1000));
+ $('eventCountdown').dataset.phase=eventState.running?'running':eventState.complete?'complete':eventState.nextRoundAt?'countdown':'paused';
+ $('eventCountdown').textContent=eventState.running?'Round '+eventState.running.round+' running':eventState.complete?'Event complete':eventState.nextRoundAt?String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0'):'Timer paused';
+}
+async function refreshEvent(){
+ if(!eventView||eventPolling)return;eventPolling=true;
+ try{const response=await fetch('/viewer/api/event',{cache:'no-store'}),data=await response.json();if(!response.ok)throw new Error(data.error||'Event unavailable');const previousEvent=eventState?.id;eventState=data;eventOffset=data.serverNow-Date.now();$('eventTitle').textContent=data.title;$('eventStandings').replaceChildren(standingsTable(data.teams));
+ const selected=$('eventRound').value,ids=data.rounds.map(r=>r.id).join(',');if($('eventRound').dataset.rounds!==ids){$('eventRound').dataset.rounds=ids;$('eventRound').replaceChildren(...data.rounds.map(r=>{const option=document.createElement('option');option.value=r.id;option.textContent='Round '+r.number;return option;}));$('eventRound').value=data.rounds.some(r=>r.id===selected)?selected:data.rounds.at(-1)?.id||'';}
+ $('eventMessage').textContent=data.running?data.running.phase+' · '+data.running.completed+' / '+data.running.total+' battles':data.lastError|| (data.complete?(data.teams.filter(t=>t.points===data.teams[0]?.points).length>1?'Shared first place — see standings.':'Winner: '+data.teams[0]?.name):data.rounds.length?'Round '+data.rounds.at(-1).number+' published. Choose a round and battle to replay.':data.nextRoundAt?'Push strategy.js to main before the timer reaches zero.':'Waiting for the host to start the event.');
+ eventStatus();if((!frames.length||previousEvent&&previousEvent!==data.id)&&data.rounds.length)await loadEvent();else if(previousEvent&&previousEvent!==data.id){frames=[];cursor=0;playing=false;update();$('battleSelection').hidden=true;$('overlay').hidden=false;$('message').textContent='Waiting for the first round';}
+ }catch(e){$('eventMessage').textContent=e.message;}finally{eventPolling=false;}
+}
+async function loadEvent(selection){
+ if(!eventState){$('overlay').hidden=false;$('message').textContent='Waiting for the first round';return;}
+ const round=eventState.rounds.find(r=>r.id===(selection?.round||$('eventRound').value))||eventState.rounds.at(-1);if(!round)return;
+ const battle=round.matches.find(m=>m.id===selection?.battle)||round.matches[0];if(!battle)return;
+ const request=++loadRequest;playing=false;update();$('battleSelect').disabled=true;
+ try{const response=await fetch('/viewer/api/event/replay?'+new URLSearchParams({event:eventState.id,round:round.id,battle:battle.id}),{cache:'no-store'}),data=await response.json();if(request!==loadRequest)return;if(!response.ok)throw new Error(data.error||'Replay unavailable');frames=data.frames;kind=data.kind;cursor=0;rulesSettings=data.rules||{};document.body.dataset.kind=kind;$('eventRound').value=round.id;
+ $('battleSelect').replaceChildren(...round.matches.map(m=>{const option=document.createElement('option');option.value=m.id;option.textContent=m.label;return option;}));$('battleSelect').value=battle.id;$('battleSelection').hidden=false;update();$('overlay').hidden=true;$('battleStatus').hidden=true;
+ }catch(e){$('battleStatus').textContent=e.message;$('battleStatus').hidden=false;}finally{if(request===loadRequest)$('battleSelect').disabled=false;}
+}
+if(eventView){$('eventPanel').hidden=false;$('eventRound').onchange=()=>loadEvent({round:$('eventRound').value});$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$('eventMessage').textContent='Use your browser’s fullscreen command.';}};refreshEvent();setInterval(refreshEvent,3000);setInterval(eventStatus,250);}
 update();load();requestAnimationFrame(draw);

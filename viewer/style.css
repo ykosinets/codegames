@@ -104,3 +104,20 @@ body[data-view=client][data-kind=fight] .viewer{max-width:min(1440px,calc((100dv
 body[data-view=client] .battle-selection,body[data-view=client] .battle-status{grid-column:2}
 body[data-view=client] .battle-selection{grid-row:3;margin-top:0}
 @media(max-width:760px){body[data-view=client] .battle-selection{margin-top:12px}}
+
+body.projector[data-view=client] .viewer{max-width:1600px;grid-template-columns:168px minmax(0,1fr) 280px;column-gap:20px}
+.projector canvas{max-height:calc(100dvh - 168px);object-fit:contain}
+.projector .event-panel{grid-column:3;grid-row:1/span 4;background:#1a2838;padding:20px;min-width:0}
+.event-panel h1{font-size:24px;line-height:32px;margin:0 0 16px}
+.event-countdown{font-size:40px;line-height:48px;font-weight:750;font-variant-numeric:tabular-nums;color:#9fe4d0}
+.event-panel p{font-size:16px;line-height:24px;overflow-wrap:anywhere}
+.event-panel label{display:flex;flex-direction:column;gap:8px}
+.event-panel table{width:100%;border-collapse:collapse;margin-bottom:20px;font-size:18px;line-height:28px}
+.event-panel th,.event-panel td{text-align:left;padding:8px 4px;overflow-wrap:anywhere}
+.event-panel th:last-child,.event-panel td:last-child{text-align:right}
+.event-panel h2{font-size:20px;line-height:28px;margin:20px 0 8px}
+@media(max-width:1000px){body.projector[data-view=client] .viewer{grid-template-columns:144px minmax(0,1fr)}.projector .event-panel{grid-column:1/-1;grid-row:4}.projector canvas{max-height:none}}
+@media(max-width:760px){body.projector[data-view=client] .viewer{display:block}.projector .event-panel{margin-top:16px}}
+
+.event-countdown:not([data-phase=countdown]){font-size:28px;line-height:36px}
+@media(max-height:800px){.projector .event-panel{padding:16px}.event-panel h1{font-size:20px;line-height:28px;margin-bottom:12px}.event-panel p{font-size:14px;line-height:20px}.event-panel table{font-size:16px;line-height:24px;margin-bottom:12px}.event-panel th,.event-panel td{padding:6px 4px}.event-panel h2{font-size:18px;line-height:24px;margin:12px 0 8px}}

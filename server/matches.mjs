@@ -11,17 +11,21 @@ export async function playMatch(kind,players,seed,options){
  const considerComplexity=options.considerComplexity??true;
  const game=isFight?fight.createGame(seed,{names,analyses:rated,considerComplexity}):create(internalKind[kind],seed,names,sources,options.rotation||0,undefined,undefined,undefined,considerComplexity);
  const frames=[isFight?fight.snapshot(game):snapshot(game)];
+ if(options.signal?.aborted)throw new Error('Round cancelled');
  const bots=players.map(()=>new BotClient(options.bot));
+ const abort=()=>bots.forEach(bot=>bot.close());options.signal?.addEventListener('abort',abort,{once:true});
  let failures=[];
  try{
   const initialized=await Promise.allSettled(bots.map((bot,i)=>rated[i]?bot.init(sources[i],seed+i*7919):Promise.reject(new Error('Invalid strategy source'))));
   failures=initialized.map(result=>result.status==='rejected'?result.reason.message:null);
   while(!game.done){
+   if(options.signal?.aborted)throw new Error('Round cancelled');
    const outcomes=await Promise.allSettled(bots.map((bot,i)=>{
     const alive=isFight?game.players[i].hp>0:game.players[i].alive;
     if(failures[i]||!alive)return Promise.resolve(null);
     return bot.tick(engine.view(game,i));
    }));
+   if(options.signal?.aborted)throw new Error('Round cancelled');
    outcomes.forEach((result,i)=>{
     if(result.status==='rejected')failures[i]=result.reason.message;
     else if(result.value&&!(isFight?fight.ACTIONS.includes(result.value.action?.type):validAction(internalKind[kind],result.value.action)))failures[i]='Invalid action';
@@ -38,7 +42,7 @@ export async function playMatch(kind,players,seed,options){
    frames.push(isFight?fight.snapshot(game):snapshot(game));
   }
   return {game,replay:isFight?fight.exportReplay(game,sources,frames):record(game,sources,frames),failures};
- }finally{bots.forEach(bot=>bot.close());}
+ }finally{options.signal?.removeEventListener('abort',abort);bots.forEach(bot=>bot.close());}
 }
 export async function playLeague(kind,players,seed,options,onMatch){
  const maximum=options.maxPlayersPerSession??players.length;

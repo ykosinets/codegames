@@ -20,3 +20,5 @@ assert.ok(!viewer.includes('textarea')&&!viewer.includes('Build the roster'));
 for(const folder of ['multiplayer','fighting'])new Script(await readFile('dist/admin/worker-'+folder+'.js','utf8'));
 
 new Script(await readFile('dist/admin/admin.js','utf8'),{filename:'admin/admin.js'});
+
+for(const file of ['dist/admin/event.js','dist/event/practice.js','dist/event/worker.js'])new Script(await readFile(file,'utf8'),{filename:file});
