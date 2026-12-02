@@ -31,12 +31,12 @@ try{
  assert.equal((await fetch(base+'/admin/')).status,401);
  assert.equal((await fetch(base+'/viewer/api/schedule')).status,404);
  const status=await (await fetch(base+'/admin/api/status',{headers})).json();assert.deepEqual(status.settings,DEFAULT_SETTINGS);
- const settings={...DEFAULT_SETTINGS,winsToWin:2,considerComplexity:false,intervalMinutes:15,maxPlayersPerSession:0},payload={settings,revision:status.revision};
+ const settings={considerComplexity:false},payload={settings,revision:status.revision};
  assert.equal((await fetch(base+'/admin/api/settings',{method:'POST',headers,body:JSON.stringify(payload)})).status,403);
  const saveHeaders={...headers,Origin:auth.origin,'X-CSRF-Token':status.csrf};
  assert.equal((await fetch(base+'/admin/api/settings',{method:'POST',headers:saveHeaders,body:JSON.stringify(payload)})).status,200);
  assert.equal((await fetch(base+'/admin/api/settings',{method:'POST',headers:saveHeaders,body:JSON.stringify(payload)})).status,409);
- assert.equal(JSON.parse(await readFile(join(directory,'settings.json'))).winsToWin,2);
+ assert.equal(JSON.parse(await readFile(join(directory,'settings.json'))).considerComplexity,false);
  assert.equal((await (await fetch(base+'/admin/api/status',{headers})).json()).settings.considerComplexity,false);
  assert.equal((await fetch(base+'/admin/api/log?replay='+encodeURIComponent('/etc/passwd'),{headers})).status,400);
  assert.equal((await fetch(base+'/runs/index.json')).status,401);

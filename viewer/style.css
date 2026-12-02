@@ -117,3 +117,5 @@ body[data-view=client] .battle-selection{grid-row:3;margin-top:0}
 @media(min-width:761px){body.projector[data-view=client] .viewer{grid-template-columns:224px minmax(0,1fr);max-width:min(1440px,calc(100dvh + 16px))}}
 
 .controls .instructions-link{display:grid;place-items:center;height:44px;min-width:44px;padding:0 12px;background:#223347;text-decoration:none}
+
+.battle-intro{position:absolute;inset:0;display:grid;place-items:center;background:#10152080;font-size:clamp(64px,12vw,144px);font-weight:900;color:#fff;text-shadow:0 4px 24px #000;pointer-events:none;animation:battle-count .9s ease-out both}.battle-intro[hidden]{display:none}@keyframes battle-count{from{transform:scale(1.12);opacity:.4}to{transform:scale(1);opacity:1}}@media(prefers-reduced-motion:reduce){.battle-intro{animation:none}}.battle-selection{align-items:center;gap:16px}#sequencePosition{margin-right:auto}

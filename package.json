@@ -9,11 +9,15 @@
   "scripts": {
     "build": "node scripts/build.mjs && node scripts/check-build.mjs",
     "start": "python3 -m http.server 4173 --directory dist --bind 127.0.0.1",
-    "test": "node multiplayer/doom-test.mjs && node multiplayer/tanks-snake-test.mjs && node multiplayer/tanks-shot-test.mjs && node multiplayer/replay-test.mjs && node fighting/test.mjs && node fighting/tournament-test.mjs && node server/test.mjs && node server/admin-test.mjs && node server/public-series-test.mjs && node server/event-test.mjs",
+    "test": "node multiplayer/doom-test.mjs && node multiplayer/tanks-snake-test.mjs && node multiplayer/tanks-shot-test.mjs && node multiplayer/replay-test.mjs && node fighting/test.mjs && node fighting/tournament-test.mjs && node server/test.mjs && node server/admin-test.mjs && node server/public-series-test.mjs && node server/event-test.mjs && node server/typescript-test.mjs",
     "league": "node server/run.mjs",
-    "validate:strategies": "node scripts/validate-strategies.mjs"
+    "validate:strategies": "node scripts/validate-strategies.mjs",
+    "dev": "npm run build && node scripts/dev.mjs"
   },
   "devDependencies": {
     "esbuild": "0.25.0"
+  },
+  "dependencies": {
+    "typescript": "5.9.3"
   }
 }

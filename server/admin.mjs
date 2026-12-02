@@ -53,6 +53,11 @@ export function createAdminServer(config,auth){
      const payload=JSON.parse(body);return send(200,{...await event.save(payload.settings,payload.revision),csrf:token});
     }finally{writing=false;}
    }
+   if(url.pathname==='/admin/api/control'&&req.method==='POST'){
+    if(req.headers.origin!==auth.origin||req.headers['x-csrf-token']!==token)return send(403,{error:'Reload the admin page before changing event controls'});
+    let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>4096)return send(413,{error:'Request too large'});}
+    const payload=JSON.parse(body);return send(200,{...await event.control(payload.action,payload.revision),csrf:token});
+   }
    if(url.pathname==='/admin/api/history'&&req.method==='GET')return send(200,{sessions:await event.history()});
    if(url.pathname==='/admin/api/log'&&req.method==='GET'){
     const loaded=url.searchParams.has('replay')?await legacyReplay(url.searchParams.get('replay')):readReplay(await event.replay('live',url.searchParams.get('session'),url.searchParams.get('battle'),{historical:true}));
