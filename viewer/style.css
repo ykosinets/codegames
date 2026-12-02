@@ -107,7 +107,7 @@ body[data-view=client] .battle-selection{grid-row:3;margin-top:0}
 
 body.projector[data-view=client] .viewer{max-width:1600px;grid-template-columns:168px minmax(0,1fr) 280px;column-gap:20px}
 .projector canvas{max-height:calc(100dvh - 168px);object-fit:contain}
-.projector .event-panel{grid-column:3;grid-row:1/span 4;background:#1a2838;padding:20px;min-width:0}
+.projector .event-panel{grid-column:3;grid-row:1/span 3;background:#1a2838;padding:20px;min-width:0}
 .event-panel h1{font-size:24px;line-height:32px;margin:0 0 16px}
 .event-countdown{font-size:40px;line-height:48px;font-weight:750;font-variant-numeric:tabular-nums;color:#9fe4d0}
 .event-panel p{font-size:16px;line-height:24px;overflow-wrap:anywhere}
@@ -121,3 +121,6 @@ body.projector[data-view=client] .viewer{max-width:1600px;grid-template-columns:
 
 .event-countdown:not([data-phase=countdown]){font-size:28px;line-height:36px}
 @media(max-height:800px){.projector .event-panel{padding:16px}.event-panel h1{font-size:20px;line-height:28px;margin-bottom:12px}.event-panel p{font-size:14px;line-height:20px}.event-panel table{font-size:16px;line-height:24px;margin-bottom:12px}.event-panel th,.event-panel td{padding:6px 4px}.event-panel h2{font-size:18px;line-height:24px;margin:12px 0 8px}}
+
+.event-panel label.auto-play{flex-direction:row;align-items:center;gap:8px;min-height:44px;margin-bottom:8px;font-size:14px;line-height:20px;cursor:pointer}
+.auto-play input{width:20px;height:20px;padding:0;accent-color:#9fe4d0}
