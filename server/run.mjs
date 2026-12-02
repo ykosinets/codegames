@@ -72,6 +72,9 @@ export async function run(config,{slot,fetch=true,force=false}={}){
 }
 async function main(){
  const config=JSON.parse(await readFile(process.env.CODEGAMES_CONFIG||'/etc/codegames/config.json','utf8'));
+ // The unified worker owns scheduling and GitHub forks; the retired timer must
+ // never start a second competition after migration.
+ try{const live=JSON.parse(await readFile(join(config.stateDirectory,'events','live.json'),'utf8'));if(live.version>=3){console.log(JSON.stringify({status:'managed-by-event-worker'}));return;}}catch(e){if(e.code!=='ENOENT')throw e;}
  const argument=process.argv.find(value=>value.startsWith('--slot='));
  const force=process.argv.includes('--force');
  const result=await run(config,{force,...(argument?{slot:argument.slice(7)}:force?{slot:scheduledSlot(1)}:{})});

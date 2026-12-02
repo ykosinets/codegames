@@ -48,8 +48,32 @@ function generatePerimeterMap(seed,count,clearance=false){
  }
  return map;
 }
-export function generateMap(seed,{version=5,count=3}={}){
- if(![1,2,3,4,5].includes(version))throw new Error('Unsupported Battle Code version');
+function generateDenseMap(seed,count){
+ const map=generatePerimeterMap(seed,count,true),{size,forts:bases}=perimeterLayout(count);
+ const shield=new Uint8Array(size*size),protectedCells=new Uint8Array(size*size);
+ for(const [bx,by]of bases)for(let y=Math.max(1,by-3);y<=Math.min(size-2,by+3);y++)for(let x=Math.max(1,bx-3);x<=Math.min(size-2,bx+3);x++){
+  protectedCells[y*size+x]=1;if(Math.abs(x-bx)<=1&&Math.abs(y-by)<=1)shield[y*size+x]=1;
+ }
+ const protectedCell=(x,y)=>x===4||x===size-5||y===4||y===size-5||protectedCells[y*size+x];
+ const candidates=[];let bricks=0,concrete=0;
+ for(let y=1;y<size-1;y++)for(let x=1;x<size-1;x++){
+  if(map[y][x]==='brick'&&!shield[y*size+x])bricks++;
+  if(map[y][x]==='steel')concrete++;
+  if(passable(map[y][x])&&!protectedCell(x,y))candidates.push({x,y});
+ }
+ // Keep a connected one-cell deployment ring and the full two-cell HQ clearance.
+ // Triple field cover; fixed outer walls and HQ shields retain their original size.
+ const random=rng(seed^0x7a6b5c4d);
+ for(let i=candidates.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[candidates[i],candidates[j]]=[candidates[j],candidates[i]];}
+ let index=0;
+ for(const [tile,extra]of [['steel',concrete*2],['brick',bricks*2]])for(let i=0;i<extra&&index<candidates.length;i++){
+  const {x,y}=candidates[index++];map[y][x]=tile;
+ }
+ return map;
+}
+export function generateMap(seed,{version=6,count=3}={}){
+ if(![1,2,3,4,5,6].includes(version))throw new Error('Unsupported Battle Code version');
+ if(version===6)return generateDenseMap(seed,count);
  if(version>=4)return generatePerimeterMap(seed,count,version>=5);
  if(count!==3)return generateLargeMap(seed,count);
  const random=rng(seed),map=Array.from({length:SIZE},(_,y)=>Array.from({length:SIZE},(_,x)=>x===0||y===0||x===20||y===20?'steel':'ground'));
@@ -96,7 +120,7 @@ function generateLargeMap(seed,count){
  return map;
 }
 const fallback=analyzeStrategy('function strategy(){return {type:"wait"}}');
-export function createGame(seed,{names=pickNames(seed),analyses=null,rotation=0,version=5}={}){
+export function createGame(seed,{names=pickNames(seed),analyses=null,rotation=0,version=6}={}){
  const COUNT=names.length;if(COUNT<2)throw new Error('A match needs at least two players');analyses??=Array(COUNT).fill(fallback);
  const layout=version>=4?perimeterLayout(COUNT):COUNT===3?{slots,forts}:gridSlots(COUNT),starts=layout.slots,baseSlots=layout.forts;
  rotation=((rotation%COUNT)+COUNT)%COUNT;

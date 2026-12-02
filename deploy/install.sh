@@ -47,8 +47,11 @@ fi
 chown root:codegames /etc/codegames/admin-auth.json
 chmod 640 /etc/codegames/admin-auth.json
 install -m 644 "$source_dir/deploy/systemd/codegames-admin.service" /etc/systemd/system/codegames-admin.service
+install -m 644 "$source_dir/deploy/systemd/codegames-event.service" /etc/systemd/system/codegames-event.service
 systemctl daemon-reload
 systemctl enable --now codegames-admin.service
 systemctl restart codegames-admin.service
-systemctl enable --now codegames.timer
+systemctl disable --now codegames.timer
+systemctl enable --now codegames-event.service
+systemctl restart codegames-event.service
 printf 'Installed release %s. Configure the Nginx template before starting a manual run.\n' "$release"

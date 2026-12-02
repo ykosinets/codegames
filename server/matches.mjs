@@ -44,16 +44,16 @@ export async function playMatch(kind,players,seed,options){
   return {game,replay:isFight?fight.exportReplay(game,sources,frames):record(game,sources,frames),failures};
  }finally{options.signal?.removeEventListener('abort',abort);bots.forEach(bot=>bot.close());}
 }
-export async function playLeague(kind,players,seed,options,onMatch){
+export async function playLeague(kind,players,seed,options,onMatch,runMatch=playMatch){
  const maximum=options.maxPlayersPerSession??players.length;
- if(kind!=='fight'&&maximum>0&&players.length>maximum)return playGroupedTournament(kind,players,seed,options,onMatch);
+ if(kind!=='fight'&&maximum>0&&players.length>maximum)return playGroupedTournament(kind,players,seed,options,onMatch,runMatch);
  const winsToWin=options.winsToWin??3;
  if(players.length<2)return {status:'skipped',reason:'At least two registered strategies are needed',players:players.map(({name})=>name)};
  if(kind==='fight'){
   const roster=players.map(p=>({id:p.name,name:p.name})),schedule=buildSchedule(roster),results=[];
   for(const [index,match]of schedule.entries()){
    const pair=[match.leftId,match.rightId].map(id=>players.find(p=>p.name===id));
-   const played=await playMatch(kind,pair,(seed+Math.imul(index,7919))>>>0,options);
+   const played=await runMatch(kind,pair,(seed+Math.imul(index,7919))>>>0,options);
    const replayFile=await onMatch(index,played);
    results.push({...resultFromDuel(match,played.game.winner),replay:replayFile,reason:played.game.reason,turns:played.game.tick});
   }
@@ -62,8 +62,10 @@ export async function playLeague(kind,players,seed,options,onMatch){
  }
  const wins=players.map(()=>0),matches=[],limit=Math.max(20,players.length*winsToWin*2);
  for(let index=0;index<limit&&!wins.some(n=>n>=winsToWin);index++){
-  const played=await playMatch(kind,players,(seed+Math.imul(index,7919))>>>0,{...options,rotation:index%players.length});
-  const replayFile=await onMatch(index,played),winner=played.game.winner;
+  const offset=index%players.length,ordered=options.rotatePlayerOrder?players.slice(offset).concat(players.slice(0,offset)):players;
+  const played=await runMatch(kind,ordered,(seed+Math.imul(index,7919))>>>0,{...options,rotation:options.rotatePlayerOrder?0:index%players.length});
+  const replayFile=await onMatch(index,played,{players:ordered,round:1});
+  const winner=played.game.winner===null?null:players.findIndex(p=>p.name===ordered[played.game.winner].name);
   if(winner!==null)wins[winner]++;
   matches.push({replay:replayFile,winner:winner===null?null:players[winner].name,reason:played.game.reason,turns:played.game.tick});
  }
@@ -71,7 +73,7 @@ export async function playLeague(kind,players,seed,options,onMatch){
  return {status:winner>=0?'complete':'draw-limit',format:'first-to-wins',winsToWin,players:players.map(p=>p.name),standings:players.map((p,i)=>({name:p.name,points:wins[i]})),winners:winner>=0?[players[winner].name]:[],matches};
 }
 
-async function playGroupedTournament(kind,players,seed,options,onMatch){
+async function playGroupedTournament(kind,players,seed,options,onMatch,runMatch){
  const sessions=[],matches=[];let remaining=[...players],round=0,matchIndex=0;
  // Seeded shuffling gives each run its own reproducible group assignment.
  let randomSeed=seed>>>0;
@@ -81,9 +83,9 @@ async function playGroupedTournament(kind,players,seed,options,onMatch){
   round++;const next=[];
   for(const group of balancedGroups(remaining,options.maxPlayersPerSession)){
    if(group.length===1){next.push(group[0]);sessions.push({round,players:[group[0].name],status:'bye',winners:[group[0].name]});continue;}
-   const result=await playLeague(kind,group,(seed+Math.imul(sessions.length+1,104729))>>>0,{...options,maxPlayersPerSession:group.length},async(_index,played)=>{
-    const file=await onMatch(matchIndex++,played);return file;
-   });
+   const result=await playLeague(kind,group,(seed+Math.imul(sessions.length+1,104729))>>>0,{...options,maxPlayersPerSession:group.length},async(_index,played,metadata)=>{
+    const file=await onMatch(matchIndex++,played,{...metadata,round});return file;
+   },runMatch);
    sessions.push({round,...result});matches.push(...result.matches);
    if(result.status!=='complete'||result.winners.length!==1)return {status:'draw-limit',format:'group-elimination',players:players.map(p=>p.name),winners:[],standings:players.map(p=>({name:p.name,points:matches.filter(m=>m.winner===p.name).length})),matches,sessions};
    next.push(group.find(p=>p.name===result.winners[0]));

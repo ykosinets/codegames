@@ -1,8 +1,5 @@
 {
-  "repository": "https://github.com/ykosinets/codegames.git",
-  "branch": "main",
   "stateDirectory": "/var/lib/codegames",
-  "demoFallback": true,
   "bot": {
     "command": "/usr/bin/sudo",
     "args": [
@@ -11,12 +8,5 @@
     ],
     "startupMs": 15000,
     "decisionMs": 250
-  },
-  "league": {
-    "activeGame": "tanks",
-    "intervalMinutes": 60,
-    "maxPlayersPerSession": 8,
-    "winsToWin": 3,
-    "considerComplexity": true
   }
 }

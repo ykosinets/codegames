@@ -1,26 +1,19 @@
-# Battle Code: GitHub teams
+# Battle Code setup
 
-- Viewer: `/event/projector.html` (public).
-- Practice and strategy API: `/event/` and `/event/instructions.html`.
-- Admin: `/admin/event.html` (existing credentials).
-- Starter: https://github.com/ykosinets/battle-code-strategy.
+Only three pages are published: `/`, `/instructions.html` and `/admin/`.
 
-Teams fork the starter publicly, edit root `strategy.js` and push their best code to `main`. No registration, PR, merge or manual roster is needed. Each fork owner is the team name; the GitHub repository ID is its stable internal identity. Public forks are discovered every five minutes and again immediately before each session. Private repositories and detached copies are not discovered.
+Teams fork https://github.com/ykosinets/battle-code-strategy publicly, edit root `strategy.js` and push to `main`. Owners become team names automatically. No registration, PR or host merge is required. Public forks are discovered every five minutes and again before each scheduled session. At least two forks are required. Invalid/missing code or a failed team fetch forfeits that team; a discovery outage skips publication while keeping the next check scheduled.
 
-Sessions start at real clock :00 and :30, independently of browser activity, new commits or team readiness. The admin chooses only the number of battles per session (default five, 1–20) and random maps (default enabled). Settings apply to the next session. Every team participates together in every battle. One fetch per team freezes the code and commit for the whole session. Fetches are concurrent, not an atomic GitHub snapshot; avoid last-second pushes.
+The admin controls interval, maximum arena size, wins per series and code complexity. Defaults are 30 minutes, unlimited teams, ten wins and complexity off. Deadlines align with real clock boundaries. Unchanged commits still participate. All teams play together unless the configured limit requires balanced championship groups. Sources/settings are frozen per session. Late pushes apply next time; GitHub fetches are concurrent, not an atomic cross-repository snapshot.
 
-Battles run consecutively. Actual player order, spawn positions and initiative IDs rotate between battles; five battles with five teams give each team every seat once. Random maps use a new seed for each battle. With random maps disabled, all battles use seed 42. The complexity coefficient is always disabled.
+At `/`, the latest recorded round of the latest session opens automatically. The selector reviews other rounds in that session. W/D/L counters on team cards describe the session; eliminated players lose, and survivors at the turn limit draw. Rules remain accessible while waiting for the first match. Full history/logs and fetched sources stay behind `/admin/` authentication.
 
-The viewer plays the battles in sequence, with normal replay controls and a selector containing only battle numbers. No event name, right column, autoplay setting or fullscreen control. When playback ends, the upper-right corner shows the countdown to the next fixed half-hour. Each left-hand team card has W/D/L counters with hover explanations. These count the latest session only: a win for the winner, a loss for eliminated teams and a draw for survivors at the 400-turn limit. Equal win totals tie.
+## Runtime and handover
 
-Admin team cards contain the actual fork URL, last fetched source and commit. A missing/oversized file, invalid action, runtime error or computation timeout eliminates that team. A failed Git fetch also forfeits only that team, and its error appears on its admin card. If discovery fails or fewer than two forks exist, no session is published; the next half-hour remains scheduled. A restart discards unfinished results without disabling scheduling. Missed slots are not replayed as a backlog; the worker handles the most recent overdue slot once.
+`codegames-admin.service` remains protected with `NoNewPrivileges=true` and never executes student code. Origin, CSRF and revisions protect settings writes. `codegames-event.service` is the single persistent scheduler and isolated bot runner. The old `codegames.timer` is disabled by installation; its legacy CLI also exits once unified state version 3 exists, preventing duplicate competitions.
 
-## Runtime
+State: `/var/lib/codegames/settings.json`, `events/live.json`, archived `events/session-<uuid>.json` and private replays under `events/live/<uuid>/`. Keep this directory in the handover/data-retention policy. Migration initializes the new requested defaults once and preserves recorded sessions. An interrupted session is discarded without partial scores; the next configured deadline remains active. Overdue slots are not replayed as an accumulated backlog.
 
-`codegames-admin.service` keeps `NoNewPrivileges=true` and never runs strategy containers. Origin, CSRF and revision protect settings writes. Only two settings are accepted; manual roster, start, pause, timer and event-reset endpoints were removed.
+Student JS remains isolated: 60 KB source, 30 KB strategy memory, 100 ms computation per decision, no network/files/imports. DDEV uses the existing separate admin/event daemons with local VM bots; staging uses the narrow Docker launcher. No security protection or sudoers scope is expanded.
 
-`codegames-event.service` is the existing separate worker. It checks deadlines every second, fetches public GitHub forks and launches the existing isolated Docker bots. Source limit 60 KB; memory 30 KB; computation 100 ms/decision. No bot network/files/imports. DDEV uses its separate `codegames-event` extra daemon and local VM bots.
-
-State is `/var/lib/codegames/events/live.json`. Completed session manifests are retained as `session-<uuid>.json`; replays are under `events/live/<uuid>/`. Only the latest session is available to public viewers; source code stays behind admin authentication. Legacy manual event files remain archived and are not loaded: invented demo names and paused timers do not migrate. Include this state directory with the existing server handover and backup policy.
-
-Checks: `systemctl is-active codegames-admin codegames-event`, `journalctl -u codegames-event`, authenticated `/admin/api/event` and public `/viewer/api/event`. A stale worker heartbeat is reported in administration. Nginx continues proxying `/event/`, `/admin/` and `/viewer/api/`. Existing hourly league settings/history are unchanged; this half-hour event scheduler is separate.
+Build with `ddev build`; test with `ddev test`. Nginx serves root, `/instructions.html` and `/viewer/{app.js,style.css,site.css}`; it proxies admin, viewer API and retired event paths to the backend. The latter returns redirects or 404, so removed old static files cannot expose extra interfaces. Install the tracked admin/event units, enable those two services and disable the legacy timer. Check service heartbeat via `/viewer/api/event` and `journalctl -u codegames-event`.
