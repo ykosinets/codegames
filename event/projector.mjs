@@ -1,2 +1,0 @@
-// These helpers only render public event metadata. Strategy code never runs on the projector.
-export function standingsTable(teams){const table=document.createElement('table'),head=table.createTHead().insertRow();for(const text of ['Team','Points']){const th=document.createElement('th');th.textContent=text;head.append(th);}const body=table.createTBody();for(const team of teams){const row=body.insertRow();row.insertCell().textContent=team.name;row.insertCell().textContent=team.points;}return table;}

@@ -16,3 +16,20 @@ export async function loadTeamStrategy(config,team,{signal}={}){
  catch{strategyError='Missing or oversized strategy.js at repository root';source='function strategy(){throw new Error("Missing or oversized strategy.js at repository root")}';}
  return {...team,repository,commit,source,strategyError};
 }
+
+export const templateRepository='https://github.com/ykosinets/battle-code-strategy';
+export async function discoverTeams({signal,request=fetch}={}){
+ const teams=[],owners=new Set();
+ for(let page=1;;page++){
+  const response=await request('https://api.github.com/repos/ykosinets/battle-code-strategy/forks?per_page=100&page='+page,{headers:{Accept:'application/vnd.github+json','User-Agent':'Battle-Code'},signal:signal?AbortSignal.any([signal,AbortSignal.timeout(10000)]):AbortSignal.timeout(10000)});
+  if(!response.ok)throw new Error('Cannot discover GitHub forks (HTTP '+response.status+')');
+  const forks=await response.json();if(!Array.isArray(forks))throw new Error('Invalid GitHub fork response');
+  for(const fork of forks){
+   const name=fork.owner?.login;
+   if(fork.private||!fork.fork||!Number.isSafeInteger(fork.id)||typeof name!=='string'||!/^[A-Za-z0-9-]{1,39}$/.test(name)||owners.has(name.toLowerCase()))continue;
+   owners.add(name.toLowerCase());teams.push({id:'github-'+fork.id,name,repository:normalizeRepository(fork.html_url)});
+  }
+  if(forks.length<100)break;
+ }
+ return teams.sort((a,b)=>a.name.localeCompare(b.name));
+}

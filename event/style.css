@@ -5,3 +5,6 @@ input[type=range]::-webkit-slider-runnable-track{height:2px;background:#526b7c}
 input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;margin-top:-8px;border-radius:50%;background:#a8e5d4}
 input[type=range]::-moz-range-track{height:2px;background:#526b7c}
 input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#a8e5d4}
+.checkbox-label{flex-direction:row;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.checkbox-label input{width:20px;height:20px;min-height:20px;margin:0;accent-color:#9fe4d0;cursor:pointer}
+.toolbar #roundLimit{width:120px}.toolbar label:first-child{flex:0}.toolbar #save{margin-left:auto}details{margin-top:16px}summary{cursor:pointer;min-height:44px;padding:8px 0}#teams a{overflow-wrap:anywhere}
