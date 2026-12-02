@@ -124,7 +124,7 @@ export function createEventManager(config,{play=playMatch,fetchTeam=loadTeamStra
   return JSON.parse(await readFile(join(directory,'live',round.id,match.file),'utf8'));
  }
  async function recover(){await locked(async()=>{
-  const data=await load();if(data.version<3){data.version=3;data.settings={...DEFAULT_SETTINGS};data.scheduleInterval=30;data.nextRoundAt=nextBattleAt(now());await saveSettings(config,data.settings);}
+  const data=await load();if(data.version<3){data.version=3;data.lastError=null;data.settings={...DEFAULT_SETTINGS};data.scheduleInterval=30;data.nextRoundAt=nextBattleAt(now());await saveSettings(config,data.settings);}
   if(data.scheduleInterval!==data.settings.intervalMinutes){data.scheduleInterval=data.settings.intervalMinutes;data.nextRoundAt=nextBattleAt(now(),data.settings.intervalMinutes);}
   if(data.roundInProgress){data.roundInProgress=false;data.lastError='Server restarted during a session. Partial results were discarded; the next scheduled slot remains active.';}
   await atomic(pointer,data);
