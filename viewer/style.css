@@ -107,7 +107,7 @@ body[data-view=client] .battle-selection{grid-row:3;margin-top:0}
 
 body.projector[data-view=client] .viewer{max-width:1600px;grid-template-columns:168px minmax(0,1fr) 280px;column-gap:20px}
 .projector canvas{max-height:calc(100dvh - 168px);object-fit:contain}
-.projector .event-panel{grid-column:3;grid-row:1/span 4;background:#1a2838;padding:20px;min-width:0}
+.projector .event-panel{grid-column:3;grid-row:1/span 3;background:#1a2838;padding:20px;min-width:0}
 .event-panel h1{font-size:24px;line-height:32px;margin:0 0 16px}
 .event-countdown{font-size:40px;line-height:48px;font-weight:750;font-variant-numeric:tabular-nums;color:#9fe4d0}
 .event-panel p{font-size:16px;line-height:24px;overflow-wrap:anywhere}
