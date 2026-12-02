@@ -14,7 +14,7 @@ This mode is separate from the hourly GitHub league. It is designed for a host a
 
 1. Ask each team to fork the starter into a public GitHub repository. They edit root `strategy.js` and push their best working version to `main`. They do not open PRs into the host or starter repository.
 2. Open Live event from league administration. Before a real event, use **Start new event** to clear demonstration points; old events stay archived. Register team names and repository URLs. Add/remove teams before round one.
-3. Default settings: 15 minutes between rounds, one map per round, five rounds. All teams fight in one arena. Save teams & settings.
+3. Default settings: 15 minutes between rounds, one map per round, five rounds. All teams fight in one arena. Save teams & settings, then **Check repositories**. This verifies public main, strategy.js and syntax without scoring or locking the team roster. Pause the timer before running this check.
 4. Open the projector on the display computer. Use Fullscreen, or the browser's fullscreen command if its embedded browser does not permit the Fullscreen API.
 5. Click **Start event timer**. The server, not the browser, owns the deadline. It keeps running when the host closes their page. At zero, the worker fetches each repository's `main` branch and root `strategy.js`, freezes the fetched commits and calculates the round. The next countdown begins after computation finishes, even if spectators are still watching a replay.
 6. Each team plays once in every cyclic player-order assignment. Five teams and one map produce five battles. One point per win, zero per draw. Everyone continues. Highest total after the final round wins; ties share first place.

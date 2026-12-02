@@ -62,6 +62,7 @@ export function createAdminServer(config,auth){
     if(req.headers.origin!==auth.origin||req.headers['x-csrf-token']!==token)return send(403,{error:'Reload the event page before saving'});
     let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>2*1024*1024)return send(413,{error:'Event exceeds 2 MB'});}
     const payload=JSON.parse(body),action=url.pathname.slice('/admin/api/event/'.length);
+    if(action==='check')return send(200,await event.check(payload.revision));
     if(action==='save')return send(200,await event.save(payload.event,payload.revision));
     if(action==='new')return send(200,await event.fresh(payload.event,payload.revision));
     if(action==='run')return send(202,await event.requestStart(payload.revision));

@@ -21,6 +21,7 @@ try{
  assert.ok(!JSON.stringify(state.summary).includes('function strategy'));assert.ok(!JSON.stringify(state.summary).includes('repository'));
  for(const settings of [{...state,intervalMinutes:0},{...state,mapsPerRound:0},{...state,teams:[state.teams[0]]},{...state,teams:state.teams.map(t=>({...t,name:'same'}))}])assert.throws(()=>validateEvent(settings));
  state=await manager.save({...state,intervalMinutes:1,roundLimit:2},state.revision);await assert.rejects(manager.save(state,'stale'),/Event changed/);
+ state=await manager.check(state.revision);assert.equal(fetches,5);assert.equal(state.rounds.length,0);assert.ok(state.summary.teams.every(t=>t.points===0));fetches=0;
  state=await manager.countdown(state.revision,true);assert.equal(state.nextRoundAt,70000);
  now=69999;await manager.tick();assert.equal(fetches,0);
  now=70000;await manager.tick();await assert.rejects(manager.save(state,state.revision),/round is running/);await manager.wait();
