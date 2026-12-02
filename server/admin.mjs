@@ -1,3 +1,4 @@
+import {createEventManager} from './event.mjs';
 import {latestSeries} from './public-series.mjs';
 import {createServer} from 'node:http';
 import {readFile,stat} from 'node:fs/promises';
@@ -15,7 +16,7 @@ function playback(loaded,{considerComplexity=true}={}){
  return {kind:loaded.kind,frames,rules:{considerComplexity:considerComplexity&&loaded.game.considerComplexity!==false}};
 }
 export function createAdminServer(config,auth){
- const token=randomBytes(32).toString('hex');let writing=false,loading=false;const cache=new Map();
+ const event=createEventManager(config),token=randomBytes(32).toString('hex');let writing=false,loading=false;const cache=new Map();
  const publicRoot=join(config.stateDirectory,'published');
  async function index(){try{return JSON.parse(await readFile(join(publicRoot,'index.json'),'utf8'));}catch(e){if(e.code==='ENOENT')return {runs:[]};throw e;}}
  async function replay(file){
@@ -25,10 +26,14 @@ export function createAdminServer(config,auth){
   if(loading)throw new Error('A replay is loading. Try again shortly.');loading=true;
   try{const data=JSON.parse(await readFile(path,'utf8')),loaded=data.format==='codegames-fighting-replay'?importReplay(data):readReplay(data);const value={...loaded,kind:file.split('/')[3]};cache.clear();cache.set(key,value);return value;}finally{loading=false;}
  }
- return createServer(async(req,res)=>{
-  const send=(status,value,type='application/json')=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':req.url.startsWith('/admin/worker-')?"default-src 'none'; script-src 'unsafe-eval'; connect-src 'none'; worker-src 'none'":(req.url.startsWith('/admin/arcade.html')||req.url.startsWith('/admin/demos/'))?"default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' about: blob:; object-src 'none'; base-uri 'self'":"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'"});res.end(type==='application/json'?JSON.stringify(value):value);};
+ const server=createServer(async(req,res)=>{
+  const send=(status,value,type='application/json')=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':(req.url.startsWith('/admin/worker-')||req.url.startsWith('/event/worker.js'))?"default-src 'none'; script-src 'unsafe-eval'; connect-src 'none'; worker-src 'none'":(req.url.startsWith('/admin/arcade.html')||req.url.startsWith('/admin/demos/'))?"default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' about: blob:; object-src 'none'; base-uri 'self'":"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'"});res.end(type==='application/json'?JSON.stringify(value):value);};
   try{
    const url=new URL(req.url,'http://localhost');
+   const publicAssets={'/event/':['dist/event/index.html','text/html'],'/event/projector.html':['dist/event/projector.html','text/html'],'/event/practice.js':['dist/event/practice.js','text/javascript'],'/event/style.css':['dist/event/style.css','text/css'],'/event/worker.js':['dist/event/worker.js','text/javascript'],'/event/instructions.html':['dist/event/instructions.html','text/html']};
+   if(req.method==='GET'&&publicAssets[url.pathname]){const [file,type]=publicAssets[url.pathname];return send(200,await readFile(join(root,file)),type);}
+   if(url.pathname==='/viewer/api/event'&&req.method==='GET')return send(200,(await event.state()).summary);
+   if(url.pathname==='/viewer/api/event/replay'&&req.method==='GET'){const replay=await event.replay(url.searchParams.get('event'),url.searchParams.get('round'),url.searchParams.get('battle'));const loaded=readReplay(replay);return send(200,playback({...loaded,kind:'tanks'},{considerComplexity:false}));}
    if(url.pathname==='/viewer/api/latest'&&req.method==='GET'){
     if(url.searchParams.has('replay'))return send(403,{error:'Battle history is available in the admin panel'});
     const series=latestSeries(await index());
@@ -52,6 +57,19 @@ export function createAdminServer(config,auth){
     const path=join(publicRoot,url.pathname.slice(1));if((await stat(path)).size>15*1024*1024)throw new Error('Replay exceeds 15 MB');
     return send(200,JSON.parse(await readFile(path,'utf8')));
    }
+   if(url.pathname==='/admin/api/event'&&req.method==='GET')return send(200,{...(await event.state()),csrf:token});
+   if(url.pathname.startsWith('/admin/api/event/')&&req.method==='POST'){
+    if(req.headers.origin!==auth.origin||req.headers['x-csrf-token']!==token)return send(403,{error:'Reload the event page before saving'});
+    let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>2*1024*1024)return send(413,{error:'Event exceeds 2 MB'});}
+    const payload=JSON.parse(body),action=url.pathname.slice('/admin/api/event/'.length);
+    if(action==='save')return send(200,await event.save(payload.event,payload.revision));
+    if(action==='new')return send(200,await event.fresh(payload.event,payload.revision));
+    if(action==='run')return send(202,await event.requestStart(payload.revision));
+    if(action==='cancel')return send(200,await event.cancel());
+    if(action==='countdown')return send(200,await event.countdown(payload.revision,true));
+    if(action==='pause')return send(200,await event.countdown(payload.revision,false));
+    return send(404,{error:'Unknown event action'});
+   }
    if(url.pathname==='/admin/api/status'&&req.method==='GET'){
     const settings=await loadSettings(config);return send(200,{settings,revision:revision(settings),csrf:token,index:await index()});
    }
@@ -71,13 +89,14 @@ export function createAdminServer(config,auth){
     return send(200,{kind:loaded.kind,names:loaded.game.names,reason:loaded.game.reason,errors:loaded.game.errors||[],turns:loaded.frames.map(frame=>({tick:frame.tick,events:frame.events||[]}))});
    }
    if(req.method!=='GET')return send(405,{error:'Method not allowed'});
-   const assets={'/admin/watch.html':['dist/index.html','text/html'],'/admin/viewer/app.js':['dist/viewer/app.js','text/javascript'],'/admin/viewer/style.css':['dist/viewer/style.css','text/css'],'/admin/worker-multiplayer.js':['dist/admin/worker-multiplayer.js','text/javascript'],'/admin/worker-fighting.js':['dist/admin/worker-fighting.js','text/javascript'],'/admin/':['admin/index.html','text/html'],'/admin/index.html':['admin/index.html','text/html'],'/admin/admin.js':['dist/admin/admin.js','text/javascript'],'/admin/style.css':['viewer/style.css','text/css'],'/admin/arcade.html':['dist/admin/arcade.html','text/html']};
+   const assets={'/admin/event.html':['dist/admin/event.html','text/html'],'/admin/event.js':['dist/admin/event.js','text/javascript'],'/admin/watch.html':['dist/index.html','text/html'],'/admin/viewer/app.js':['dist/viewer/app.js','text/javascript'],'/admin/viewer/style.css':['dist/viewer/style.css','text/css'],'/admin/worker-multiplayer.js':['dist/admin/worker-multiplayer.js','text/javascript'],'/admin/worker-fighting.js':['dist/admin/worker-fighting.js','text/javascript'],'/admin/':['admin/index.html','text/html'],'/admin/index.html':['admin/index.html','text/html'],'/admin/admin.js':['dist/admin/admin.js','text/javascript'],'/admin/style.css':['viewer/style.css','text/css'],'/admin/arcade.html':['dist/admin/arcade.html','text/html']};
    let asset=assets[url.pathname];
    if(/^\/admin\/demos\/[a-z-]+-demo\.html$/.test(url.pathname))asset=['dist'+url.pathname,'text/html'];
    if(!asset)return send(404,{error:'Not found'});
    return send(200,await readFile(join(root,asset[0])),asset[1]);
-  }catch(error){if(error.code==='ENOENT')return send(404,{error:'No recorded battle yet'});console.error(error.message);send(400,{error:error.code?'Unable to read battle data':error.message});}
+  }catch(error){if(error.code==='ENOENT')return send(404,{error:'No recorded battle yet'});console.error(error.message);send(error.status||400,{error:error.code?'Unable to read battle data':error.message});}
  });
+ server.on('close',()=>event.close());return server;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const config=JSON.parse(await readFile(process.env.CODEGAMES_CONFIG||'/etc/codegames/config.json','utf8'));

@@ -47,3 +47,7 @@ Raw replays and playground demos require administrator authentication. The publi
 Original fixed-roster modules in `tanks/`, `tanks-three/`, `snake-bomb/` and `multiplayer/doom-legacy/` support historical replay imports and examples. Vendored Acorn and Three.js retain their MIT licenses in the corresponding `vendor/` folders.
 
 [League administration](docs/ADMINISTRATION.md) documents settings, access, tournament behavior and code complexity.
+
+## Live team event
+
+For classroom events with public GitHub forks, a server countdown and a projector, see [Live event setup](docs/LIVE_EVENT.md). Teams fork [the small strategy starter](https://github.com/ykosinets/battle-code-strategy), edit root `strategy.js` and push to `main`; no host PR merge is needed.
