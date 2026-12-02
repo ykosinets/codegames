@@ -7,13 +7,15 @@
 
 ```ts
 import type { Action, StrategyState } from './battle-code';
+
 export function strategy(state: StrategyState): Action {
   if (state.sensors.shot.kind === 'tank') return { type: 'shoot' };
-  return { type: state.sensors.ahead.canMove ? 'move' : 'wait' };
+  if (state.sensors.ahead.canMove) return { type: 'move' };
+  return { type: 'turn', direction: state.directions[(state.self.dir + 1) % 4] };
 }
 ```
 
-The included strategy is a fuller navigation example. The server fetches `main` once per round, type-checks `strategy.ts` with its trusted API definition, compiles it to JavaScript, then runs it in isolation. It never runs your package scripts or installs fork dependencies. Only `import type` from `./battle-code` is supported; no runtime imports. Keep `strategy` as a named function. Type errors, runtime errors, invalid actions and timeouts forfeit your tank. Changing your local type definition does not change the server's contract.
+The included strategy is deliberately primitive: shoot at a visible enemy tank, otherwise move forward, or turn right when blocked. The server fetches `main` once per round, type-checks `strategy.ts` with its trusted API definition, compiles it to JavaScript, then runs it in isolation. It never runs your package scripts or installs fork dependencies. Only `import type` from `./battle-code` is supported; no runtime imports. Keep `strategy` as a named function. Type errors, runtime errors, invalid actions and timeouts forfeit your tank. Changing your local type definition does not change the server's contract.
 
 One turn allows one action: turn, move forward, shoot or wait. Turning takes its own turn. Movement resolves before shooting. Tanks take three hits; an exposed headquarters takes one. Brick breaks; concrete blocks movement and shots. Greenery is decorative. At 400 turns, survivors draw. Use `state.memory` for JSON data that persists during a battle; it resets before each battle. Limits: 60 KB TS source, 60 KB emitted JS, 30 KB memory, 100 ms per decision. Code must be synchronous; no files or network.
 
