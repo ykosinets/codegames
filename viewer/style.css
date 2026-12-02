@@ -105,22 +105,13 @@ body[data-view=client] .battle-selection,body[data-view=client] .battle-status{g
 body[data-view=client] .battle-selection{grid-row:3;margin-top:0}
 @media(max-width:760px){body[data-view=client] .battle-selection{margin-top:12px}}
 
-body.projector[data-view=client] .viewer{max-width:1600px;grid-template-columns:168px minmax(0,1fr) 280px;column-gap:20px}
-.projector canvas{max-height:calc(100dvh - 168px);object-fit:contain}
-.projector .event-panel{grid-column:3;grid-row:1/span 3;background:#1a2838;padding:20px;min-width:0}
-.event-panel h1{font-size:24px;line-height:32px;margin:0 0 16px}
-.event-countdown{font-size:40px;line-height:48px;font-weight:750;font-variant-numeric:tabular-nums;color:#9fe4d0}
-.event-panel p{font-size:16px;line-height:24px;overflow-wrap:anywhere}
-.event-panel label{display:flex;flex-direction:column;gap:8px}
-.event-panel table{width:100%;border-collapse:collapse;margin-bottom:20px;font-size:18px;line-height:28px}
-.event-panel th,.event-panel td{text-align:left;padding:8px 4px;overflow-wrap:anywhere}
-.event-panel th:last-child,.event-panel td:last-child{text-align:right}
-.event-panel h2{font-size:20px;line-height:28px;margin:20px 0 8px}
-@media(max-width:1000px){body.projector[data-view=client] .viewer{grid-template-columns:144px minmax(0,1fr)}.projector .event-panel{grid-column:1/-1;grid-row:4}.projector canvas{max-height:none}}
-@media(max-width:760px){body.projector[data-view=client] .viewer{display:block}.projector .event-panel{margin-top:16px}}
 
-.event-countdown:not([data-phase=countdown]){font-size:28px;line-height:36px}
-@media(max-height:800px){.projector .event-panel{padding:16px}.event-panel h1{font-size:20px;line-height:28px;margin-bottom:12px}.event-panel p{font-size:14px;line-height:20px}.event-panel table{font-size:16px;line-height:24px;margin-bottom:12px}.event-panel th,.event-panel td{padding:6px 4px}.event-panel h2{font-size:18px;line-height:24px;margin:12px 0 8px}}
+.projector .screen{position:relative}
+.event-countdown{position:absolute;top:16px;right:16px;z-index:2;padding:8px 12px;background:#101923;color:#a8e5d4;font-size:28px;line-height:36px;font-weight:700;font-variant-numeric:tabular-nums}
+.projector .player{position:relative}
+.projector .player strong{padding-right:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player-record{position:absolute;top:12px;right:12px;display:flex;gap:4px}
+.player-record span{display:block;width:20px;height:20px;line-height:20px;border-radius:50%;text-align:center;font-size:10px;font-weight:700;color:#101923}
+.player-record .wins{background:#a8e5d4}.player-record .draws{background:#c3cbd2}.player-record .losses{background:#f2a6a6}
 
-.event-panel label.auto-play{flex-direction:row;align-items:center;gap:8px;min-height:44px;margin-bottom:8px;font-size:14px;line-height:20px;cursor:pointer}
-.auto-play input{width:20px;height:20px;padding:0;accent-color:#9fe4d0}
+@media(min-width:761px){body.projector[data-view=client] .viewer{grid-template-columns:224px minmax(0,1fr);max-width:min(1440px,calc(100dvh + 16px))}}
