@@ -24,7 +24,7 @@ function update(){
  $('overlay').hidden=!done;$('overlayReplay').hidden=!done;
  $('message').textContent=frame.done?(frame.winner===null?'Draw':frame.names[frame.winner]+' wins'):'Battle finished';
 }
-function seek(value){playing=false;cursor=Math.max(0,Math.min(frames.length-1,value));start=performance.now();update();}
+function seek(value){if(eventView)pendingAutoRound=null;playing=false;cursor=Math.max(0,Math.min(frames.length-1,value));start=performance.now();update();}
 function replay(){if(!frames.length)return;cursor=0;playing=true;start=performance.now();update();}
 $('play').onclick=()=>{if(cursor===frames.length-1)return replay();playing=!playing;start=performance.now();update();};
 $('previous').onclick=()=>seek(cursor-1);$('next').onclick=()=>seek(cursor+1);$('end').onclick=()=>seek(frames.length-1);$('seek').oninput=()=>seek(+$('seek').value);$('replay').onclick=$('overlayReplay').onclick=replay;$('speed').onchange=()=>{start=performance.now();try{document.cookie=speedCookie+'='+$('speed').value+'; Max-Age=31536000; Path=/; SameSite=Lax'+(location.protocol==='https:'?'; Secure':'');}catch{}};
@@ -43,7 +43,7 @@ $('rulesDialog').addEventListener('click',event=>{
 });
 function draw(now){
  if(frames.length&&!document.hidden){
-  if(playing&&now-start>=pace()){if(cursor<frames.length-1)cursor++;else playing=false;start=now;update();}
+  if(playing&&now-start>=pace()){if(cursor<frames.length-1)cursor++;else {playing=false;if(eventView&&pendingAutoRound&&$('eventAutoPlay').checked){const next=pendingAutoRound;setTimeout(()=>{if(pendingAutoRound===next&&!playing&&$('eventAutoPlay').checked){pendingAutoRound=null;loadEvent({round:next,autoplay:true});}},1200);}}start=now;update();}
   const frame=frames[cursor],dimension=kind==='fight'?1200:kind==='capture'?Math.min(1600,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,2)/2)*2):Math.min(2048,frame.map.length*48),height=kind==='fight'?700:dimension;
   if(canvas.width!==dimension||canvas.height!==height){canvas.width=dimension;canvas.height=height;canvas.style.aspectRatio=dimension+'/'+height;}
   ctx.setTransform(1,0,0,1,0,0);const phase=playing&&!matchMedia('(prefers-reduced-motion: reduce)').matches?Math.min(1,(now-start)/Math.min(550,pace())):1,options={width:dimension,height,phase,showMuzzleFlash:!playing,hideMuzzleFlash:cursor===frames.length-1,previous:frames[cursor-1],idleTime:now/1000};
@@ -68,8 +68,8 @@ async function load(selection){
  }catch(error){if(request!==loadRequest)return;$('battleSelect').value=selectedBattle??'';$('battleStatus').textContent=error.message;$('battleStatus').hidden=false;if(!frames.length){$('overlay').hidden=false;$('message').textContent=error.message;}}
  finally{if(request===loadRequest)$('battleSelect').disabled=false;}
 }
-$('battleSelect').onchange=()=>eventView?loadEvent({round:$('eventRound').value,battle:$('battleSelect').value}):load({series:seriesId,battle:$('battleSelect').value});
-let eventState,eventOffset=0,eventPolling=false;
+$('battleSelect').onchange=()=>{pendingAutoRound=null;return eventView?loadEvent({round:$('eventRound').value,battle:$('battleSelect').value}):load({series:seriesId,battle:$('battleSelect').value});};
+let eventState,eventOffset=0,eventPolling=false,eventAutoSeen,pendingAutoRound;
 function eventStatus(){
  if(!eventState)return;const remaining=Math.max(0,Math.ceil((eventState.nextRoundAt-Date.now()-eventOffset)/1000));
  $('eventCountdown').dataset.phase=eventState.running?'running':eventState.complete?'complete':eventState.nextRoundAt?'countdown':'paused';
@@ -80,7 +80,8 @@ async function refreshEvent(){
  try{const response=await fetch('/viewer/api/event',{cache:'no-store'}),data=await response.json();if(!response.ok)throw new Error(data.error||'Event unavailable');const previousEvent=eventState?.id;eventState=data;eventOffset=data.serverNow-Date.now();$('eventTitle').textContent=data.title;$('eventStandings').replaceChildren(standingsTable(data.teams));
  const selected=$('eventRound').value,ids=data.rounds.map(r=>r.id).join(',');if($('eventRound').dataset.rounds!==ids){$('eventRound').dataset.rounds=ids;$('eventRound').replaceChildren(...data.rounds.map(r=>{const option=document.createElement('option');option.value=r.id;option.textContent='Round '+r.number;return option;}));$('eventRound').value=data.rounds.some(r=>r.id===selected)?selected:data.rounds.at(-1)?.id||'';}
  $('eventMessage').textContent=data.running?data.running.phase+' · '+data.running.completed+' / '+data.running.total+' battles':data.lastError|| (data.complete?(data.teams.filter(t=>t.points===data.teams[0]?.points).length>1?'Shared first place — see standings.':'Winner: '+data.teams[0]?.name):data.rounds.length?'Round '+data.rounds.at(-1).number+' published. Choose a round and battle to replay.':data.nextRoundAt?'Push strategy.js to main before the timer reaches zero.':'Waiting for the host to start the event.');
- eventStatus();if((!frames.length||previousEvent&&previousEvent!==data.id)&&data.rounds.length)await loadEvent();else if(previousEvent&&previousEvent!==data.id){frames=[];cursor=0;playing=false;update();$('battleSelection').hidden=true;$('overlay').hidden=false;$('message').textContent='Waiting for the first round';}
+ eventStatus();if(previousEvent&&previousEvent!==data.id){eventAutoSeen=null;pendingAutoRound=null;playing=false;frames=[];loadRequest++;}
+ const latest=data.rounds.at(-1);if(latest&&$('eventAutoPlay').checked&&eventAutoSeen!==latest.id){eventAutoSeen=latest.id;if(playing)pendingAutoRound=latest.id;else {pendingAutoRound=null;await loadEvent({round:latest.id,autoplay:true});}}else if(!frames.length&&latest)await loadEvent();else if(!latest){update();$('battleSelection').hidden=true;$('overlay').hidden=false;$('message').textContent='Waiting for the first round';}
  }catch(e){$('eventMessage').textContent=e.message;}finally{eventPolling=false;}
 }
 async function loadEvent(selection){
@@ -89,8 +90,8 @@ async function loadEvent(selection){
  const battle=round.matches.find(m=>m.id===selection?.battle)||round.matches[0];if(!battle)return;
  const request=++loadRequest;playing=false;update();$('battleSelect').disabled=true;
  try{const response=await fetch('/viewer/api/event/replay?'+new URLSearchParams({event:eventState.id,round:round.id,battle:battle.id}),{cache:'no-store'}),data=await response.json();if(request!==loadRequest)return;if(!response.ok)throw new Error(data.error||'Replay unavailable');frames=data.frames;kind=data.kind;cursor=0;rulesSettings=data.rules||{};document.body.dataset.kind=kind;$('eventRound').value=round.id;
- $('battleSelect').replaceChildren(...round.matches.map(m=>{const option=document.createElement('option');option.value=m.id;option.textContent=m.label;return option;}));$('battleSelect').value=battle.id;$('battleSelection').hidden=false;update();$('overlay').hidden=true;$('battleStatus').hidden=true;
+ $('battleSelect').replaceChildren(...round.matches.map(m=>{const option=document.createElement('option');option.value=m.id;option.textContent=m.label;return option;}));$('battleSelect').value=battle.id;$('battleSelection').hidden=false;playing=!!selection?.autoplay;start=performance.now();update();$('overlay').hidden=true;$('battleStatus').hidden=true;
  }catch(e){$('battleStatus').textContent=e.message;$('battleStatus').hidden=false;}finally{if(request===loadRequest)$('battleSelect').disabled=false;}
 }
-if(eventView){$('eventPanel').hidden=false;$('eventRound').onchange=()=>loadEvent({round:$('eventRound').value});$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$('eventMessage').textContent='Use your browser’s fullscreen command.';}};refreshEvent();setInterval(refreshEvent,3000);setInterval(eventStatus,250);}
+if(eventView){$('eventPanel').hidden=false;$('eventRound').onchange=()=>{pendingAutoRound=null;loadEvent({round:$('eventRound').value});};$('eventAutoPlay').onchange=()=>{pendingAutoRound=null;if($('eventAutoPlay').checked&&eventState?.rounds.length){eventAutoSeen=eventState.rounds.at(-1).id;loadEvent({round:eventAutoSeen,autoplay:true});}};$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$('eventMessage').textContent='Use your browser’s fullscreen command.';}};refreshEvent();setInterval(refreshEvent,3000);setInterval(eventStatus,250);}
 update();load();requestAnimationFrame(draw);
